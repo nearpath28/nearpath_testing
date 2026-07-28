@@ -241,8 +241,8 @@ table.data-table tr:hover td{ background: var(--divider-soft); }
    SUPABASE CONFIG — fill these in from your Supabase project
    (Project Settings → API). See README.md for step-by-step setup.
 ========================================================= */
-const SUPABASE_URL = 'https://cloltuitbpxzjipskzhb.supabase.co/';
-const SUPABASE_ANON_KEY = 'sb_publishable_jxbHGhZSFqv6Aw1XNVQPfA_wMJr3ECi';
+const SUPABASE_URL = 'https://givaalwvmgksyeqsxvur.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdpdmFhbHd2bWdrc3llcXN4dnVyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyNDU5MjcsImV4cCI6MjEwMDgyMTkyN30.4uwUzQ4bHTvwx0byPbAlN-Eyjz_V-4j2Wkub9tO0Bh8';
 const sb = (SUPABASE_URL.startsWith('http'))
   ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   : null;

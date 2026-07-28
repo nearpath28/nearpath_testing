@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NearPath Tutors — Find the right teacher, close to home</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+:root{
+  --bg:#0A0E27;
+  --bg2:#12163a;
+  --glass: rgba(255,255,255,0.055);
+  --glass-hi: rgba(255,255,255,0.09);
+  --glass-border: rgba(255,255,255,0.14);
+  --text:#F4F2FF;
+  --text-dim:#9C97C4;
+  --text-dimmer:#716C99;
+  --primary:#6C5CE7;
+  --primary2:#EC4899;
+  --amber:#F5A623;
+  --green:#2ECC71;
+  --blue:#4FA8F5;
+  --pink:#F472B6;
+  --red:#FB6A6A;
+  --radius:20px;
+  --mono: 'JetBrains Mono', monospace;
+  --display: 'Fraunces', serif;
+  --body: 'Inter', sans-serif;
+  /* theme-aware surface tokens (swapped by [data-theme="light"] below) */
+  --input-bg: rgba(255,255,255,0.05);
+  --input-bg-focus: rgba(255,255,255,0.08);
+  --scrollbar-thumb: rgba(255,255,255,0.15);
+  --shadow-card: rgba(0,0,0,0.5);
+  --divider: rgba(255,255,255,0.06);
+  --divider-soft: rgba(255,255,255,0.03);
+  --backdrop: rgba(5,6,20,0.68);
+  --blob-opacity: 0.45;
+  color-scheme: dark;
+}
+:root[data-theme="light"]{
+  --bg:#F4F3FA;
+  --bg2:#FFFFFF;
+  --glass: rgba(30,26,70,0.045);
+  --glass-hi: rgba(30,26,70,0.08);
+  --glass-border: rgba(30,26,70,0.13);
+  --text:#211E3D;
+  --text-dim:#5C5885;
+  --text-dimmer:#8B87AC;
+  --input-bg: rgba(30,26,70,0.04);
+  --input-bg-focus: rgba(30,26,70,0.07);
+  --scrollbar-thumb: rgba(30,26,70,0.18);
+  --shadow-card: rgba(30,26,70,0.16);
+  --divider: rgba(30,26,70,0.09);
+  --divider-soft: rgba(30,26,70,0.045);
+  --backdrop: rgba(225,224,240,0.75);
+  --blob-opacity: 0.22;
+  color-scheme: light;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  font-family: var(--body);
+  background: var(--bg);
+  color: var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+  position:relative;
+  transition: background .3s ease, color .3s ease;
+}
+::selection{ background: var(--primary); color:#fff; }
+::-webkit-scrollbar{ width:10px; }
+::-webkit-scrollbar-track{ background: transparent; }
+::-webkit-scrollbar-thumb{ background: var(--scrollbar-thumb); border-radius:10px; }
+
+/* ---------- floating gradient blobs ---------- */
+.blobs{ position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; }
+.blob{ position:absolute; border-radius:50%; filter: blur(90px); opacity: var(--blob-opacity); }
+.blob1{ width:520px; height:520px; background: radial-gradient(circle, var(--primary), transparent 70%); top:-160px; left:-120px; animation: float1 22s ease-in-out infinite; }
+.blob2{ width:460px; height:460px; background: radial-gradient(circle, var(--primary2), transparent 70%); top:20%; right:-160px; animation: float2 26s ease-in-out infinite; }
+.blob3{ width:380px; height:380px; background: radial-gradient(circle, var(--blue), transparent 70%); bottom:-140px; left:20%; animation: float3 20s ease-in-out infinite; }
+.blob4{ width:300px; height:300px; background: radial-gradient(circle, var(--amber), transparent 70%); bottom:10%; right:15%; opacity:0.28; animation: float1 30s ease-in-out infinite reverse; }
+@keyframes float1{ 0%,100%{ transform:translate(0,0) scale(1);} 50%{ transform:translate(60px,80px) scale(1.1);} }
+@keyframes float2{ 0%,100%{ transform:translate(0,0) scale(1);} 50%{ transform:translate(-70px,60px) scale(0.9);} }
+@keyframes float3{ 0%,100%{ transform:translate(0,0) scale(1);} 50%{ transform:translate(50px,-60px) scale(1.15);} }
+
+#app{ position:relative; z-index:1; min-height:100vh; }
+
+/* ---------- utility ---------- */
+.wrap{ max-width:1240px; margin:0 auto; padding:0 28px; }
+.glass{
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-radius: var(--radius);
+}
+.glass:hover{ background: var(--glass-hi); }
+h1,h2,h3,h4{ font-family: var(--display); font-weight:600; letter-spacing:-0.01em; }
+.eyebrow{ font-family: var(--mono); font-size:12px; letter-spacing:0.14em; text-transform:uppercase; color: var(--text-dim); }
+.muted{ color: var(--text-dim); }
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  font-family: var(--body); font-weight:600; font-size:14.5px;
+  padding:13px 24px; border-radius:100px; border:none; cursor:pointer;
+  transition: transform .25s cubic-bezier(.2,.9,.3,1.3), box-shadow .25s ease, background .25s ease;
+  white-space:nowrap;
+}
+.btn:active{ transform: scale(0.96); }
+.btn-primary{ background: linear-gradient(135deg, var(--primary), var(--primary2)); color:#fff; box-shadow: 0 8px 24px -8px rgba(108,92,231,0.7); }
+.btn-primary:hover{ transform: translateY(-2px); box-shadow: 0 14px 30px -8px rgba(108,92,231,0.85); }
+.btn-ghost{ background: var(--glass); border:1px solid var(--glass-border); color:var(--text); }
+.btn-ghost:hover{ background: var(--glass-hi); transform: translateY(-2px); }
+.btn-sm{ padding:9px 16px; font-size:13px; }
+.btn-block{ width:100%; }
+.pill{ display:inline-flex; align-items:center; gap:6px; padding:7px 14px; border-radius:100px; font-size:13px; font-weight:600; border:1px solid var(--glass-border); background:var(--glass); cursor:pointer; transition: all .2s ease; white-space:nowrap;}
+.pill:hover{ background: var(--glass-hi); transform: translateY(-1px); }
+.pill.active{ background: linear-gradient(135deg, var(--primary), var(--primary2)); border-color:transparent; color:#fff; }
+.input{
+  width:100%; background: var(--input-bg); border:1px solid var(--glass-border);
+  color:var(--text); padding:13px 16px; border-radius:12px; font-family:var(--body); font-size:14px; outline:none;
+  transition: border-color .2s ease, background .2s ease;
+}
+.input:focus{ border-color: var(--primary); background: var(--input-bg-focus); }
+.input::placeholder{ color: var(--text-dimmer); }
+/* selects render their closed box with our theme, but the browser draws the
+   open dropdown list using native OS colors — color-scheme + explicit
+   option colors keep that list readable in both themes instead of e.g.
+   pale text on a pale popup. */
+select.input{ cursor:pointer; }
+select.input option{ background: var(--bg2); color: var(--text); }
+label.field-label{ display:block; font-size:12.5px; font-weight:600; color:var(--text-dim); margin-bottom:6px; font-family:var(--mono); letter-spacing:0.03em; }
+.field{ margin-bottom:16px; }
+.badge{ display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:100px; font-size:11.5px; font-weight:700; font-family:var(--mono); letter-spacing:0.02em; }
+.badge-green{ background: rgba(46,204,113,0.15); color: var(--green); }
+.badge-amber{ background: rgba(245,166,35,0.15); color: var(--amber); }
+.badge-red{ background: rgba(251,106,106,0.15); color: var(--red); }
+.badge-blue{ background: rgba(79,168,245,0.15); color: var(--blue); }
+.card{ transition: transform .3s cubic-bezier(.2,.9,.3,1), box-shadow .3s ease; }
+.card:hover{ transform: translateY(-6px); box-shadow: 0 20px 40px -16px var(--shadow-card); }
+.fade-in{ animation: fadeIn .5s ease both; }
+@keyframes fadeIn{ from{ opacity:0; transform: translateY(14px);} to{ opacity:1; transform:translateY(0);} }
+.stagger > *{ animation: fadeIn .5s ease both; }
+.stagger > *:nth-child(1){ animation-delay: .02s;} .stagger > *:nth-child(2){ animation-delay: .06s;}
+.stagger > *:nth-child(3){ animation-delay: .10s;} .stagger > *:nth-child(4){ animation-delay: .14s;}
+.stagger > *:nth-child(5){ animation-delay: .18s;} .stagger > *:nth-child(6){ animation-delay: .22s;}
+.stagger > *:nth-child(7){ animation-delay: .26s;} .stagger > *:nth-child(8){ animation-delay: .30s;}
+.view-transition{ animation: viewIn .45s cubic-bezier(.2,.9,.3,1) both; }
+@keyframes viewIn{ from{ opacity:0; transform: translateY(18px) scale(0.99);} to{ opacity:1; transform:translateY(0) scale(1);} }
+a{ color:inherit; text-decoration:none; }
+.stars{ display:inline-flex; gap:2px; color: var(--amber); font-size:14px; letter-spacing:1px; }
+.divider-dashed{ border:none; border-top:2px dashed var(--scrollbar-thumb); margin:0; }
+.avatar{ border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:var(--display); font-weight:600; flex-shrink:0; color:#fff; }
+.scroll-x{ display:flex; gap:10px; overflow-x:auto; padding-bottom:6px; scrollbar-width:none; }
+.scroll-x::-webkit-scrollbar{ display:none; }
+.grid-cards{ display:grid; grid-template-columns: repeat(auto-fill, minmax(290px,1fr)); gap:20px; }
+.toast-wrap{ position:fixed; top:20px; right:20px; z-index:999; display:flex; flex-direction:column; gap:10px; }
+.toast{ padding:14px 20px; border-radius:14px; font-size:14px; font-weight:600; min-width:260px; animation: toastIn .35s cubic-bezier(.2,.9,.3,1.2) both; display:flex; align-items:center; gap:10px;}
+@keyframes toastIn{ from{ opacity:0; transform: translateX(40px);} to{ opacity:1; transform:translateX(0);} }
+.modal-backdrop{ position:fixed; inset:0; background:var(--backdrop); backdrop-filter: blur(6px); z-index:200; display:flex; align-items:center; justify-content:center; padding:20px; animation: fadeIn .25s ease both; }
+.modal{ width:100%; max-width:460px; max-height:88vh; overflow-y:auto; animation: modalIn .35s cubic-bezier(.2,.9,.3,1.15) both; padding:28px; }
+@keyframes modalIn{ from{ opacity:0; transform: translateY(30px) scale(0.96);} to{ opacity:1; transform:translateY(0) scale(1);} }
+
+/* ticket / class-slip signature element */
+.ticket{
+  position:relative; display:flex; align-items:stretch; border-radius:16px; overflow:hidden;
+  background: var(--glass); border:1px solid var(--glass-border);
+}
+.ticket-stub{ width:86px; flex-shrink:0; display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:var(--mono); position:relative; }
+.ticket-stub .t-day{ font-size:11px; letter-spacing:0.08em; opacity:0.85; }
+.ticket-stub .t-time{ font-size:13px; font-weight:700; margin-top:4px; text-align:center; }
+.ticket-perf{ width:0; border-left:2px dashed var(--glass-border); position:relative; }
+.ticket-perf::before, .ticket-perf::after{ content:''; position:absolute; width:14px; height:14px; background:var(--bg); border-radius:50%; left:-8px; }
+.ticket-perf::before{ top:-7px; } .ticket-perf::after{ bottom:-7px; }
+.ticket-body{ flex:1; padding:14px 18px; }
+
+/* navbar */
+.nav{ position:sticky; top:0; z-index:100; padding:16px 0; }
+.nav-inner{ display:flex; align-items:center; justify-content:space-between; padding:12px 20px; }
+.logo{ display:flex; align-items:center; gap:10px; font-family:var(--display); font-weight:700; font-size:19px; }
+.logo-mark{ width:34px; height:34px; border-radius:10px; background: linear-gradient(135deg, var(--primary), var(--primary2)); display:flex; align-items:center; justify-content:center; font-size:16px; }
+.nav-links{ display:flex; gap:4px; align-items:center; }
+.nav-links a, .nav-links button{ background:none; border:none; color:var(--text-dim); font-weight:600; font-size:14px; padding:9px 14px; border-radius:100px; cursor:pointer; transition: all .2s ease; font-family:var(--body); }
+.nav-links a:hover, .nav-links button:hover{ color:var(--text); background: var(--glass); }
+
+/* calendar */
+.cal-grid{ display:grid; grid-template-columns: repeat(7, 1fr); gap:8px; }
+.cal-head{ font-family:var(--mono); font-size:11px; text-align:center; color:var(--text-dimmer); padding-bottom:4px; }
+.cal-cell{ aspect-ratio:1; border-radius:10px; background: var(--divider-soft); border:1px solid var(--divider); display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:12.5px; position:relative; }
+.cal-cell.has-class{ background: rgba(108,92,231,0.18); border-color: rgba(108,92,231,0.4); }
+.cal-cell .dot{ width:5px; height:5px; border-radius:50%; background: var(--primary2); position:absolute; bottom:5px; }
+
+table.data-table{ width:100%; border-collapse:collapse; font-size:13.5px; }
+table.data-table th{ text-align:left; font-family:var(--mono); font-size:11px; letter-spacing:0.04em; text-transform:uppercase; color:var(--text-dimmer); padding:10px 12px; border-bottom:1px solid var(--glass-border); }
+table.data-table td{ padding:12px; border-bottom:1px solid var(--divider-soft); }
+table.data-table tr:hover td{ background: var(--divider-soft); }
+
+.sidebar-link{ display:flex; align-items:center; gap:10px; padding:11px 14px; border-radius:12px; color:var(--text-dim); font-weight:600; font-size:14px; cursor:pointer; transition: all .2s ease; }
+.sidebar-link:hover{ background: var(--glass); color:var(--text); }
+.sidebar-link.active{ background: linear-gradient(135deg, rgba(108,92,231,0.25), rgba(236,73,153,0.2)); color:#fff; border:1px solid rgba(108,92,231,0.4); }
+
+.stat-card{ padding:20px; }
+.stat-num{ font-family:var(--display); font-size:32px; font-weight:600; margin-top:4px; }
+
+@media(max-width:860px){
+  .nav-links{ display:none; }
+  .hide-mobile{ display:none; }
+  .grid-2{ grid-template-columns:1fr !important; }
+  .dash-layout{ grid-template-columns:1fr !important; }
+}
+.grid-2{ display:grid; grid-template-columns: 1.6fr 1fr; gap:24px; }
+.dash-layout{ display:grid; grid-template-columns: 220px 1fr; gap:24px; align-items:start; }
+
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+<script>
+// Apply the saved (or OS-preferred) theme immediately, before anything
+// renders, so the page never flashes the wrong theme on load.
+(function(){
+  try{
+    var saved = localStorage.getItem('npt-theme');
+    var theme = saved || ((window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark');
+    document.documentElement.setAttribute('data-theme', theme);
+  }catch(e){ document.documentElement.setAttribute('data-theme', 'dark'); }
+})();
+</script>
+<div class="blobs">
+  <div class="blob blob1"></div><div class="blob blob2"></div><div class="blob blob3"></div><div class="blob blob4"></div>
+</div>
+<div id="app"></div>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- Supabase client library (auth + database) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+/* =========================================================
+   SUPABASE CONFIG — fill these in from your Supabase project
+   (Project Settings → API). See README.md for step-by-step setup.
+========================================================= */
+const SUPABASE_URL = 'https://cloltuitbpxzjipskzhb.supabase.co/';
+const SUPABASE_ANON_KEY = 'sb_publishable_jxbHGhZSFqv6Aw1XNVQPfA_wMJr3ECi';
+const sb = (SUPABASE_URL.startsWith('http'))
+  ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  : null;
+</script>
+
+<script>
+/* =========================================================
+   DATA
+========================================================= */
+const CATS = [
+  {id:'academics', label:'Academics', icon:'📘', color:'--blue'},
+  {id:'sports', label:'Sports', icon:'⚽', color:'--green'},
+  {id:'abacus', label:'Abacus & Math', icon:'🧮', color:'--amber'},
+  {id:'music', label:'Music', icon:'🎵', color:'--pink'},
+  {id:'dance', label:'Dance', icon:'💃', color:'--primary2'},
+  {id:'coding', label:'Coding', icon:'💻', color:'--primary'},
+  {id:'art', label:'Art & Craft', icon:'🎨', color:'--amber'},
+];
+const AVATAR_COLORS = ['#6C5CE7','#2ECC71','#F5A623','#F472B6','#EC4899','#4FA8F5','#FB6A6A'];
+
+/* =========================================================
+   STATE
+========================================================= */
+const state = {
+  view: 'home',
+  portal: 'customer', // customer | teacher
+  session: null,       // supabase auth session, or null
+  profile: null,        // row from `profiles` table for the signed-in user
+  selectedTeacherId: null,
+  filters: { category:'all', query:'', minRating:0, maxFee:3000 },
+  teacherTab: 'overview',
+  studentAuthMode: 'login',   // 'login' | 'signup'
+  teacherAuthMode: 'login',
+  myLocation: null,      // { lat, lng } for the person browsing — used to auto-calc distance to each teacher
+  locatingMe: false,     // true while a geolocation request is in flight
+};
+try{
+  var savedLoc = localStorage.getItem('npt-my-location');
+  if(savedLoc) state.myLocation = JSON.parse(savedLoc);
+}catch(e){}
+const locationPreviouslyDeclined = (()=>{ try{ return localStorage.getItem('npt-location-declined')==='1'; }catch(e){ return false; } })();
+
+// Great-circle distance between two lat/lng points, in km (Haversine formula).
+function haversineKm(lat1, lng1, lat2, lng2){
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI/180;
+  const dLng = (lng2 - lng1) * Math.PI/180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+// Formatted distance from the browsing person to a teacher, or null if
+// either side's coordinates aren't known yet. Always expressed in km.
+function distanceToTeacher(t){
+  if(!state.myLocation || t.lat==null || t.lng==null) return null;
+  const km = haversineKm(state.myLocation.lat, state.myLocation.lng, t.lat, t.lng);
+  return (km < 0.1 ? '<0.1' : km.toFixed(1)) + ' km away';
+}
+
+// Ask the browser for the person's current location, store it, and
+// re-render whatever list/profile is on screen with fresh distances.
+function useMyLocation(){
+  if(!navigator.geolocation){ toast('Location isn\'t supported in this browser', 'warn'); return; }
+  state.locatingMe = true;
+  render();
+  navigator.geolocation.getCurrentPosition(
+    (pos)=>{
+      state.myLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      state.locatingMe = false;
+      try{ localStorage.setItem('npt-my-location', JSON.stringify(state.myLocation)); }catch(e){}
+      toast('📍 Location set — distances updated', 'ok');
+      render();
+    },
+    (err)=>{
+      state.locatingMe = false;
+      toast('❌ Couldn\'t get your location — check permissions and try again', 'err');
+      render();
+    },
+    { enableHighAccuracy:false, timeout:10000 }
+  );
+}
+
+// Same as useMyLocation, but for the one-time entry prompt: gives the
+// button in the modal instant feedback and closes the modal when done.
+function useMyLocationOnboarding(){
+  if(!navigator.geolocation){ toast('Location isn\'t supported in this browser', 'warn'); closeModal(); return; }
+  const btn = document.querySelector('[data-action="onboarding-location-allow"]');
+  if(btn){ btn.disabled = true; btn.textContent = 'Locating…'; }
+  navigator.geolocation.getCurrentPosition(
+    (pos)=>{
+      state.myLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      try{ localStorage.setItem('npt-my-location', JSON.stringify(state.myLocation)); }catch(e){}
+      closeModal();
+      toast('📍 Location set — distances updated', 'ok');
+      render();
+    },
+    (err)=>{
+      closeModal();
+      toast('❌ Couldn\'t get your location — check permissions and try again', 'err');
+    },
+    { enableHighAccuracy:false, timeout:10000 }
+  );
+}
+
+let TEACHERS = [];
+let teachersStatus = 'idle'; // idle | loading | ready | error
+
+let myEnrollments = [];
+let myPayments = [];
+let studentDataStatus = 'idle';
+
+let myStudents = [];       // enrollments-as-students, for the logged-in teacher
+let myEnquiries = [];      // enquiries a teacher has received from students
+let teacherDataStatus = 'idle';
+
+let myReviews = [];         // reviews the logged-in student has already left, keyed by enrollment_id
+let teacherReviews = [];    // reviews shown on a teacher's public profile page
+let teacherReviewsStatus = 'idle';
+let teacherReviewsForId = null;
+
+function nav(view, extra){
+  state.view = view;
+  if(extra) Object.assign(state, extra);
+  window.scrollTo({top:0, behavior:'smooth'});
+  if(view==='home' || view==='browse' || view==='teacherProfile') ensureTeachers();
+  if(view==='teacherProfile' && state.selectedTeacherId) ensureTeacherReviews(state.selectedTeacherId);
+  if(view==='studentDashboard') ensureStudentData();
+  if(view==='teacherDashboard') ensureTeacherData();
+  render();
+}
+
+function currentTheme(){ return document.documentElement.getAttribute('data-theme') || 'dark'; }
+function toggleTheme(){
+  const next = currentTheme()==='dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try{ localStorage.setItem('npt-theme', next); }catch(e){}
+  render(); // re-render so the toggle button's icon/label stays in sync
+}
+
+function toast(msg, type){
+  const wrap = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  const colors = {ok:'linear-gradient(135deg,#2ECC71,#27ae60)', info:'linear-gradient(135deg,#6C5CE7,#EC4899)', warn:'linear-gradient(135deg,#F5A623,#e67e22)', err:'linear-gradient(135deg,#FB6A6A,#c0392b)'};
+  el.className = 'toast';
+  el.style.background = colors[type||'info'];
+  el.style.color = '#fff';
+  el.innerHTML = msg;
+  wrap.appendChild(el);
+  setTimeout(()=>{ el.style.transition='opacity .4s ease, transform .4s ease'; el.style.opacity='0'; el.style.transform='translateX(40px)'; setTimeout(()=>el.remove(),400); }, 3200);
+}
+
+function starString(rating){
+  const full = Math.round(rating||0);
+  return '★'.repeat(full) + '☆'.repeat(5-full);
+}
+// Small inline badge for teacher cards — shows "New" instead of a fake
+// star rating for teachers who don't have any reviews yet.
+function ratingBadgeSmall(t){
+  if(!t.reviews) return `<div class="badge badge-blue">🆕 New</div>`;
+  return `<div class="badge badge-amber">${starString(t.rating)[0]} ${t.rating}</div>`;
+}
+
+/* =========================================================
+   SUPABASE — AUTH
+========================================================= */
+function isConfigured(){ return !!sb; }
+
+async function refreshProfile(){
+  if(!state.session){ state.profile = null; return; }
+  const { data, error } = await sb.from('profiles').select('*').eq('id', state.session.user.id).single();
+  if(error){ console.error(error); state.profile = null; return; }
+  state.profile = data;
+}
+
+let lastAuthUserId = null;
+
+async function boot(){
+  if(!isConfigured()){ render(); return; }
+
+  sb.auth.onAuthStateChange(async (_event, session)=>{
+    state.session = session;
+    // Supabase fires this on token refresh, tab focus, etc — not just on
+    // actual login/logout. Only wipe cached dashboard data when the
+    // signed-in user id has genuinely changed, otherwise a dashboard
+    // that's already loaded gets reset to "loading" and never refetches.
+    const newUserId = session?.user?.id || null;
+    if(newUserId !== lastAuthUserId){
+      await refreshProfile();
+      studentDataStatus = 'idle'; teacherDataStatus = 'idle';
+      lastAuthUserId = newUserId;
+    }
+    render();
+  });
+
+  const { data:{ session } } = await sb.auth.getSession();
+  state.session = session;
+  lastAuthUserId = session?.user?.id || null;
+  await refreshProfile();
+
+  // support ?teacher=<id> deep links (e.g. shared from a teacher's dashboard)
+  const params = new URLSearchParams(location.search);
+  const sharedTeacher = params.get('teacher');
+  if(sharedTeacher){ state.view = 'teacherProfile'; state.selectedTeacherId = sharedTeacher; }
+
+  ensureTeachers();
+  render();
+
+  // Ask for the person's location once on entry, so teacher cards can show
+  // a live distance right away. Skipped if we already have a location, or
+  // they've dismissed this prompt on a previous visit.
+  if(!state.myLocation && !locationPreviouslyDeclined){
+    openModal(locationPromptModal());
+  }
+}
+
+async function signUpStudent(name, email, password){
+  if(!name || !email || !password) return toast('Please fill in all fields', 'warn');
+  if(password.length < 6) return toast('Password must be at least 6 characters', 'warn');
+  const { data, error } = await sb.auth.signUp({ email, password, options:{ data:{ full_name:name, role:'student' } } });
+  if(error) return toast('❌ ' + error.message, 'err');
+  if(data.user){
+    await sb.from('profiles').insert({ id:data.user.id, role:'student', full_name:name });
+  }
+  if(data.session){
+    state.session = data.session;
+    lastAuthUserId = data.session.user.id;
+    await refreshProfile();
+    studentDataStatus = 'idle';
+    toast('🎉 Account created!', 'ok');
+    nav('studentDashboard');
+  }else{
+    toast('✅ Account created — check your email to confirm, then log in.', 'ok');
+    state.studentAuthMode = 'login';
+    render();
+  }
+}
+
+async function signInStudent(email, password){
+  if(!email || !password) return toast('Please fill in all fields', 'warn');
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if(error) return toast('❌ ' + error.message, 'err');
+  state.session = data.session;
+  lastAuthUserId = data.session?.user?.id || null;
+  await refreshProfile();
+  studentDataStatus = 'idle';
+  toast('👋 Logged in successfully', 'ok');
+  nav('studentDashboard');
+}
+
+async function signUpTeacher(name, email, password){
+  if(!name || !email || !password) return toast('Please fill in all fields', 'warn');
+  if(password.length < 6) return toast('Password must be at least 6 characters', 'warn');
+  const { data, error } = await sb.auth.signUp({ email, password, options:{ data:{ full_name:name, role:'teacher' } } });
+  if(error) return toast('❌ ' + error.message, 'err');
+  if(data.user){
+    await sb.from('profiles').insert({ id:data.user.id, role:'teacher', full_name:name });
+    await sb.from('teacher_profiles').insert({
+      profile_id:data.user.id, initials: name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(),
+      color: AVATAR_COLORS[Math.floor(Math.random()*AVATAR_COLORS.length)], category:'academics',
+      subjects:[], location:'', lat:null, lng:null, fee_start:0, fee_unit:'/month', experience:'', bio:'',
+    });
+  }
+  if(data.session){
+    state.session = data.session;
+    lastAuthUserId = data.session.user.id;
+    await refreshProfile();
+    teacherDataStatus = 'idle';
+    toast('🎉 Teacher account created — fill in your profile so students can find you.', 'ok');
+    nav('teacherDashboard');
+  }else{
+    toast('✅ Account created — check your email to confirm, then log in.', 'ok');
+    state.teacherAuthMode = 'login';
+    render();
+  }
+}
+
+async function signInTeacher(email, password){
+  if(!email || !password) return toast('Please fill in all fields', 'warn');
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if(error) return toast('❌ ' + error.message, 'err');
+  state.session = data.session;
+  lastAuthUserId = data.session?.user?.id || null;
+  await refreshProfile();
+  teacherDataStatus = 'idle';
+  toast('👋 Welcome back', 'ok');
+  nav('teacherDashboard');
+}
+
+async function logout(){
+  await sb.auth.signOut();
+  nav(state.portal==='customer' ? 'home' : 'teacherHome');
+}
+
+/* =========================================================
+   SUPABASE — DATA LOADERS
+========================================================= */
+async function ensureTeachers(force){
+  if(teachersStatus==='ready' && !force) return;
+  teachersStatus = 'loading';
+  try{
+    const { data, error } = await sb
+      .from('teacher_profiles')
+      .select('*, profiles(full_name), schedule_slots(day,time,subj)');
+    if(error) throw error;
+    TEACHERS = data.map(t=>({
+      id: t.profile_id,
+      name: t.profiles?.full_name || 'Unnamed teacher',
+      initials: t.initials || '??',
+      color: t.color || '#6C5CE7',
+      category: t.category,
+      subjects: t.subjects || [],
+      location: t.location || 'Location not set',
+      lat: t.lat ?? null,
+      lng: t.lng ?? null,
+      mapsLink: t.maps_link || '',
+      rating: t.rating ?? 0,
+      reviews: t.reviews ?? 0,
+      feeStart: t.fee_start ?? 0,
+      feeUnit: t.fee_unit || '/month',
+      experience: t.experience || '—',
+      bio: t.bio || 'This teacher hasn\'t written a bio yet.',
+      schedule: t.schedule_slots || [],
+      reviewList: [],
+    }));
+    teachersStatus = 'ready';
+  }catch(err){
+    console.error('Failed to load teachers', err);
+    teachersStatus = 'error';
+  }
+  render();
+}
+
+async function ensureStudentData(force){
+  if(!state.session || state.profile?.role!=='student') return;
+  if(studentDataStatus==='ready' && !force) return;
+  studentDataStatus = 'loading';
+  try{
+    const uid = state.session.user.id;
+    const [{data:enrollments, error:e1}, {data:payments, error:e2}, {data:reviews, error:e3}] = await Promise.all([
+      sb.from('enrollments').select('*, teacher_profiles(profiles(full_name))').eq('student_id', uid).order('created_at',{ascending:false}),
+      sb.from('payments').select('*').eq('student_id', uid).order('paid_at',{ascending:false}),
+      sb.from('reviews').select('*').eq('student_id', uid),
+    ]);
+    if(e1) throw e1; if(e2) throw e2; if(e3) throw e3;
+    myEnrollments = enrollments.map(e=>({
+      id:e.id, teacherId:e.teacher_id, teacherName: e.teacher_profiles?.profiles?.full_name || 'Teacher',
+      subject:e.subject, schedule:e.schedule, fee:e.fee, status:e.status, dueDate:e.due_date || '—',
+    }));
+    myPayments = payments;
+    myReviews = reviews;
+    studentDataStatus = 'ready';
+  }catch(err){
+    console.error('Failed to load student dashboard data', err);
+    studentDataStatus = 'error';
+  }
+  render();
+}
+
+async function ensureTeacherData(force){
+  if(!state.session || state.profile?.role!=='teacher') return;
+  if(teacherDataStatus==='ready' && !force) return;
+  teacherDataStatus = 'loading';
+  try{
+    const uid = state.session.user.id;
+    const [{data, error}, {data:enquiries, error:eqErr}] = await Promise.all([
+      sb.from('enrollments').select('*, profiles(full_name)').eq('teacher_id', uid).order('created_at',{ascending:false}),
+      sb.from('enquiries').select('*, profiles(full_name)').eq('teacher_id', uid).order('created_at',{ascending:false}),
+    ]);
+    if(error) throw error;
+    if(eqErr) throw eqErr;
+    myStudents = data.map(e=>({
+      enrollmentId:e.id, studentId:e.student_id, name: e.profiles?.full_name || 'Student',
+      grade:e.grade || '—', subject:e.subject, feeStatus:e.status, fee:e.fee, schedule:e.schedule,
+    }));
+    myEnquiries = enquiries.map(q=>({
+      id:q.id, studentId:q.student_id, name: q.profiles?.full_name || 'A parent',
+      message:q.message, createdAt:q.created_at,
+    }));
+    teacherDataStatus = 'ready';
+  }catch(err){
+    console.error('Failed to load teacher dashboard data', err);
+    teacherDataStatus = 'error';
+  }
+  render();
+}
+
+async function ensureTeacherReviews(teacherId, force){
+  if(teacherReviewsForId===teacherId && teacherReviewsStatus==='ready' && !force) return;
+  teacherReviewsForId = teacherId;
+  teacherReviewsStatus = 'loading';
+  try{
+    const { data, error } = await sb.from('reviews').select('rating, comment, created_at, profiles(full_name)').eq('teacher_id', teacherId).order('created_at',{ascending:false}).limit(30);
+    if(error) throw error;
+    teacherReviews = data;
+    teacherReviewsStatus = 'ready';
+  }catch(err){
+    console.error('Failed to load reviews', err);
+    teacherReviewsStatus = 'error';
+  }
+  render();
+}
+
+/* =========================================================
+   SHARED CHROME (navbar)
+========================================================= */
+function navbar(){
+  const c = state.portal;
+  const loggedIn = !!state.session;
+  return `
+  <div class="nav">
+    <div class="wrap">
+      <div class="nav-inner glass">
+        <div class="logo" style="cursor:pointer" data-action="go-home">
+          <div class="logo-mark">🎓</div> NearPath Tutors
+        </div>
+        <div class="nav-links">
+          ${c==='customer' ? `
+            <button data-action="go" data-view="home">Home</button>
+            <button data-action="go" data-view="browse">Browse Teachers</button>
+            ${loggedIn && state.profile?.role==='student' ? `<button data-action="go" data-view="studentDashboard">My Dashboard</button>` : ''}
+          ` : `
+            <button data-action="go" data-view="teacherHome">Overview</button>
+            ${loggedIn && state.profile?.role==='teacher' ? `<button data-action="go" data-view="teacherDashboard">Dashboard</button>` : ''}
+          `}
+        </div>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <div class="pill ${c==='customer'?'active':''}" data-action="switch-portal" data-portal="customer">👪 Parents</div>
+          <div class="pill ${c==='teacher'?'active':''}" data-action="switch-portal" data-portal="teacher">🍎 Teachers</div>
+          <button class="btn btn-ghost btn-sm" data-action="toggle-theme" title="Switch to ${currentTheme()==='dark'?'light':'dark'} theme" aria-label="Toggle theme">${currentTheme()==='dark' ? '☀️' : '🌙'}</button>
+          ${loggedIn
+            ? `<button class="btn btn-ghost btn-sm" data-action="logout">🚪 Log out</button>`
+            : `<button class="btn btn-primary btn-sm" data-action="go" data-view="${c==='customer'?'studentAuth':'teacherAuth'}" data-mode="login">Log in</button>`}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* =========================================================
+   SETUP-MISSING SCREEN
+========================================================= */
+function setupMissingScreen(){
+  return `
+  <div class="wrap view-transition" style="padding-top:100px; text-align:center;">
+    <div class="glass" style="padding:48px; max-width:520px; margin:0 auto;">
+      <div style="font-size:28px;">🛠️</div>
+      <h2 style="margin-top:12px; font-size:19px;">Backend not connected yet</h2>
+      <p class="muted" style="margin-top:8px; font-size:14px; line-height:1.6;">
+        This site needs a Supabase project to handle logins and store data.
+        Open <code>index.html</code>, find <code>SUPABASE_URL</code> and
+        <code>SUPABASE_ANON_KEY</code> near the top of the script, and fill
+        in your project's values. See README.md for the full walkthrough.
+      </p>
+    </div>
+  </div>`;
+}
+
+/* =========================================================
+   CUSTOMER PORTAL — HOME
+========================================================= */
+function viewHome(){
+  const featured = TEACHERS.slice(0,4);
+  return `
+  ${navbar()}
+  <div class="wrap view-transition" style="padding-top:40px;">
+    <div class="glass fade-in" style="padding:56px 44px; text-align:center; position:relative; overflow:hidden;">
+      <div class="eyebrow">Find teachers within your neighbourhood</div>
+      <h1 style="font-size:44px; margin:14px 0 16px; max-width:720px; margin-left:auto; margin-right:auto; line-height:1.15;">A great teacher is usually closer than you think</h1>
+      <p class="muted" style="font-size:16px; max-width:560px; margin:0 auto 30px;">Browse rated tutors, sports coaches and skill teachers near you — check timings, fees and reviews before you enquire.</p>
+      <div style="display:flex; gap:10px; max-width:600px; margin:0 auto;" class="hide-mobile">
+        <input class="input" id="heroSearch" placeholder="Search “Cricket coach”, “Abacus”, “Guitar”…" style="flex:1;" />
+        <button class="btn btn-primary" data-action="search-from-hero">Search</button>
+      </div>
+      <div class="scroll-x" style="justify-content:center; margin-top:22px;">
+        ${CATS.map(c=>`<div class="pill" data-action="filter-cat" data-cat="${c.id}">${c.icon} ${c.label}</div>`).join('')}
+      </div>
+    </div>
+
+    <div style="margin-top:56px;" class="fade-in">
+      <div style="display:flex; align-items:baseline; justify-content:space-between; margin-bottom:20px;">
+        <h2 style="font-size:24px;">Featured near you</h2>
+        <button class="btn btn-ghost btn-sm" data-action="go" data-view="browse">View all →</button>
+      </div>
+      ${featured.length ? `<div class="grid-cards stagger">${featured.map(teacherCard).join('')}</div>` : `<div class="glass" style="padding:40px; text-align:center;"><p class="muted">No teachers have listed themselves yet — be the first!</p><button class="btn btn-primary btn-sm" style="margin-top:12px;" data-action="switch-portal" data-portal="teacher">Register as a teacher</button></div>`}
+    </div>
+
+    <div style="margin-top:64px; display:grid; grid-template-columns:repeat(3,1fr); gap:20px;" class="fade-in grid-2">
+      ${[
+        {icon:'⭐', t:'Verified ratings', d:'Every teacher is reviewed by real parents after real classes.'},
+        {icon:'📅', t:'See the schedule upfront', d:'Weekly timings and fees are shown before you even enquire.'},
+        {icon:'💳', t:'Track fees online', d:'One dashboard to track classes, dues and payment history.'},
+      ].map(f=>`
+        <div class="glass card" style="padding:26px;">
+          <div style="font-size:26px;">${f.icon}</div>
+          <h3 style="font-size:17px; margin-top:12px;">${f.t}</h3>
+          <p class="muted" style="font-size:14px; margin-top:6px;">${f.d}</p>
+        </div>`).join('')}
+    </div>
+
+    <div style="margin:80px 0 40px; text-align:center; padding:36px; opacity:0.75;">
+      <p class="muted" style="font-size:13px;">© 2026 NearPath Tutors</p>
+    </div>
+  </div>`;
+}
+
+function teacherCard(t){
+  const cat = CATS.find(c=>c.id===t.category) || CATS[0];
+  return `
+  <div class="glass card" style="padding:20px; cursor:pointer;" data-action="view-teacher" data-id="${t.id}">
+    <div style="display:flex; gap:12px; align-items:center;">
+      <div class="avatar" style="width:52px;height:52px;background:${t.color};font-size:17px;">${t.initials}</div>
+      <div style="flex:1; min-width:0;">
+        <div style="font-weight:700; font-size:15.5px;">${t.name}</div>
+        <div class="muted" style="font-size:12.5px;">${cat.icon} ${t.subjects.join(', ') || 'No subjects listed'}</div>
+      </div>
+      ${ratingBadgeSmall(t)}
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
+      <div class="muted" style="font-size:12.5px;">📍 ${distanceToTeacher(t) || t.location}</div>
+      <div style="font-family:var(--mono); font-weight:700; font-size:14px;">${t.feeStart ? '₹'+t.feeStart : 'Fee not set'}<span class="muted" style="font-weight:400;">${t.feeStart?t.feeUnit:''}</span></div>
+    </div>
+    <button class="btn btn-ghost btn-block btn-sm" style="margin-top:14px;" data-action="view-teacher" data-id="${t.id}">View Profile</button>
+  </div>`;
+}
+
+/* =========================================================
+   CUSTOMER PORTAL — BROWSE / SEARCH
+========================================================= */
+function filteredTeachers(){
+  const f = state.filters;
+  return TEACHERS.filter(t=>{
+    if(f.category!=='all' && t.category!==f.category) return false;
+    if(f.query && !(t.name.toLowerCase().includes(f.query.toLowerCase()) || t.subjects.join(' ').toLowerCase().includes(f.query.toLowerCase()))) return false;
+    if(t.rating < f.minRating) return false;
+    if(t.feeStart > f.maxFee) return false;
+    return true;
+  });
+}
+
+function viewBrowse(){
+  const list = filteredTeachers();
+  return `
+  ${navbar()}
+  <div class="wrap view-transition" style="padding-top:32px;">
+    <h1 style="font-size:28px; margin-bottom:6px;">Browse teachers</h1>
+    <p class="muted" style="margin-bottom:24px;">${list.length} teacher${list.length!==1?'s':''} found</p>
+    <div class="grid-2">
+      <div>
+        <div class="glass" style="padding:16px; margin-bottom:20px;">
+          <input class="input" placeholder="Search by name or subject…" id="browseSearch" value="${state.filters.query}" oninput="state.filters.query=this.value; renderList();" />
+        </div>
+        <div class="glass" style="padding:14px 16px; margin-bottom:20px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+          ${state.myLocation
+            ? `<div class="muted" style="font-size:12.5px;">📍 Showing distance from your current location</div>
+               <button class="btn btn-ghost btn-sm" data-action="use-my-location">Update location</button>`
+            : `<div class="muted" style="font-size:12.5px;">Share your location to see how far each teacher is</div>
+               <button class="btn btn-primary btn-sm" data-action="use-my-location" ${state.locatingMe?'disabled':''}>${state.locatingMe?'Locating…':'📍 Use my location'}</button>`}
+        </div>
+        <div class="grid-cards stagger" id="teacherList">
+          ${list.length ? list.map(teacherCard).join('') : `<div class="glass" style="padding:40px; text-align:center; grid-column:1/-1;"><div style="font-size:32px;">🔍</div><p class="muted" style="margin-top:10px;">No teachers match these filters. Try widening your search.</p></div>`}
+        </div>
+      </div>
+      <div>
+        <div class="glass" style="padding:22px; position:sticky; top:100px;">
+          <h3 style="font-size:15px; margin-bottom:16px;">Filters</h3>
+          <div class="field">
+            <label class="field-label">Category</label>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <div class="pill ${state.filters.category==='all'?'active':''}" data-action="set-filter-cat" data-cat="all">All</div>
+              ${CATS.map(c=>`<div class="pill ${state.filters.category===c.id?'active':''}" data-action="set-filter-cat" data-cat="${c.id}">${c.icon} ${c.label}</div>`).join('')}
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label">Minimum rating: ${state.filters.minRating.toFixed(1)}+</label>
+            <input type="range" min="0" max="5" step="0.5" value="${state.filters.minRating}" style="width:100%;" oninput="state.filters.minRating=parseFloat(this.value); renderList(); this.previousElementSibling.textContent='Minimum rating: '+parseFloat(this.value).toFixed(1)+'+'">
+          </div>
+          <div class="field">
+            <label class="field-label">Max fee: ₹${state.filters.maxFee}/mo</label>
+            <input type="range" min="0" max="3000" step="100" value="${state.filters.maxFee}" style="width:100%;" oninput="state.filters.maxFee=parseInt(this.value); renderList(); this.previousElementSibling.textContent='Max fee: ₹'+this.value+'/mo'">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+function renderList(){
+  const list = filteredTeachers();
+  document.getElementById('teacherList').outerHTML = `<div class="grid-cards stagger" id="teacherList">${list.length? list.map(teacherCard).join(''): `<div class="glass" style="padding:40px; text-align:center; grid-column:1/-1;"><div style="font-size:32px;">🔍</div><p class="muted" style="margin-top:10px;">No teachers match these filters.</p></div>`}</div>`;
+}
+
+/* =========================================================
+   CUSTOMER PORTAL — TEACHER PROFILE
+========================================================= */
+function viewTeacherProfile(){
+  const t = TEACHERS.find(x=>x.id===state.selectedTeacherId);
+  if(!t) return viewBrowse();
+  const cat = CATS.find(c=>c.id===t.category) || CATS[0];
+  return `
+  ${navbar()}
+  <div class="wrap view-transition" style="padding-top:32px;">
+    <button class="btn btn-ghost btn-sm" data-action="go" data-view="browse" style="margin-bottom:20px;">← Back to search</button>
+    <div class="grid-2">
+      <div>
+        <div class="glass" style="padding:28px;">
+          <div style="display:flex; gap:18px; align-items:center;">
+            <div class="avatar" style="width:78px;height:78px;background:${t.color};font-size:26px;">${t.initials}</div>
+            <div>
+              <h1 style="font-size:24px;">${t.name}</h1>
+              <div class="muted" style="font-size:13.5px; margin-top:4px;">${cat.icon} ${t.subjects.join(' · ') || 'No subjects listed'} &nbsp;·&nbsp; ${t.experience} experience</div>
+              <div style="display:flex; align-items:center; gap:10px; margin-top:8px;">
+                ${t.reviews ? `
+                  <span class="stars">${starString(t.rating)}</span>
+                  <span style="font-weight:700; font-size:14px;">${t.rating}</span>
+                  <span class="muted" style="font-size:13px;">(${t.reviews} review${t.reviews!==1?'s':''})</span>
+                ` : `<span class="badge badge-blue">🆕 New — no reviews yet</span>`}
+              </div>
+            </div>
+          </div>
+          <p style="margin-top:20px; line-height:1.7; font-size:14.5px;" class="muted">${t.bio}</p>
+          <div style="display:flex; gap:16px; margin-top:20px; flex-wrap:wrap;">
+            <div class="badge badge-blue">📍 ${t.location}</div>
+            ${distanceToTeacher(t) ? `<div class="badge badge-green">🚗 ${distanceToTeacher(t)}</div>` : `<div class="badge" style="cursor:pointer;" data-action="use-my-location">📍 See distance from you</div>`}
+            ${t.mapsLink ? `<a href="${t.mapsLink}" target="_blank" rel="noopener noreferrer" class="badge" style="background:rgba(79,168,245,0.15); color:var(--blue); cursor:pointer;">🗺️ Open in Google Maps</a>` : ''}
+          </div>
+        </div>
+
+        <div class="glass" style="padding:28px; margin-top:20px;">
+          <h3 style="font-size:16px; margin-bottom:16px;">Weekly schedule</h3>
+          ${t.schedule.length ? `<div style="display:flex; flex-direction:column; gap:10px;">
+            ${t.schedule.map(s=>`
+            <div class="ticket">
+              <div class="ticket-stub" style="background:${t.color}22; color:${t.color};">
+                <div class="t-day">${s.day.toUpperCase()}</div>
+                <div class="t-time">${s.time.split('–')[0]}</div>
+              </div>
+              <div class="ticket-perf"></div>
+              <div class="ticket-body">
+                <div style="font-weight:700; font-size:14.5px;">${s.subj}</div>
+                <div class="muted" style="font-size:12.5px; font-family:var(--mono); margin-top:3px;">${s.time}</div>
+              </div>
+            </div>`).join('')}
+          </div>` : `<p class="muted" style="font-size:13.5px;">This teacher hasn't published a schedule yet.</p>`}
+        </div>
+
+        <div class="glass" style="padding:28px; margin-top:20px;">
+          <h3 style="font-size:16px; margin-bottom:16px;">Reviews${t.reviews ? ` (${t.reviews})` : ''}</h3>
+          ${reviewsSectionBody()}
+        </div>
+      </div>
+
+      <div>
+        <div class="glass" style="padding:24px; position:sticky; top:100px;">
+          <div class="eyebrow">Starting fee</div>
+          <div style="font-family:var(--mono); font-weight:700; font-size:30px; margin-top:6px;">${t.feeStart ? '₹'+t.feeStart : '—'}<span class="muted" style="font-size:15px; font-weight:400;">${t.feeStart?t.feeUnit:''}</span></div>
+          <button class="btn btn-primary btn-block" style="margin-top:18px;" data-action="open-enquiry" data-id="${t.id}">✉️ Send enquiry</button>
+          <button class="btn btn-ghost btn-block" style="margin-top:10px;" data-action="enroll-now" data-id="${t.id}">Enroll with this teacher</button>
+          ${t.mapsLink ? `<a href="${t.mapsLink}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-block" style="margin-top:10px;">🗺️ Get directions</a>` : ''}
+          <hr class="divider-dashed" style="margin:20px 0;">
+          <div style="font-size:13px;" class="muted">
+            <div style="display:flex; justify-content:space-between; padding:6px 0;"><span>Experience</span><span style="color:var(--text)">${t.experience}</span></div>
+            <div style="display:flex; justify-content:space-between; padding:6px 0;"><span>Category</span><span style="color:var(--text)">${cat.icon} ${cat.label}</span></div>
+            <div style="display:flex; justify-content:space-between; padding:6px 0;"><span>Location</span><span style="color:var(--text)">${t.location}</span></div>
+            ${distanceToTeacher(t) ? `<div style="display:flex; justify-content:space-between; padding:6px 0;"><span>Distance</span><span style="color:var(--text)">${distanceToTeacher(t)}</span></div>` : ''}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function reviewsSectionBody(){
+  if(teacherReviewsStatus==='loading') return `<p class="muted" style="font-size:13.5px;">Loading reviews…</p>`;
+  if(teacherReviewsStatus==='error') return `<p class="muted" style="font-size:13.5px;">Couldn't load reviews right now.</p>`;
+  if(!teacherReviews.length) return `<p class="muted" style="font-size:13.5px;">No reviews yet — be the first parent to leave one after a class.</p>`;
+  return `<div style="display:flex; flex-direction:column; gap:14px;">
+    ${teacherReviews.map(r=>`
+      <div style="padding-bottom:14px; border-bottom:1px solid var(--divider);">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-weight:700; font-size:13.5px;">${r.profiles?.full_name || 'A parent'}</span>
+          <span class="stars" style="font-size:12px;">${starString(r.rating)}</span>
+        </div>
+        ${r.comment ? `<p class="muted" style="font-size:13px; margin-top:6px; line-height:1.6;">${r.comment}</p>` : ''}
+      </div>`).join('')}
+  </div>`;
+}
+
+/* =========================================================
+   CUSTOMER PORTAL — AUTH
+========================================================= */
+function viewStudentAuth(){
+  if(state.session && state.profile?.role==='student') return viewStudentDashboard();
+  const mode = state.studentAuthMode;
+  return `
+  ${navbar()}
+  <div class="wrap view-transition" style="padding-top:60px; display:flex; justify-content:center;">
+    <div class="glass fade-in" style="padding:36px; width:100%; max-width:420px;">
+      <div class="eyebrow">Parent / Student portal</div>
+      <h2 style="font-size:24px; margin:8px 0 22px;">${mode==='login' ? 'Welcome back' : 'Create your account'}</h2>
+      ${mode==='signup' ? `<div class="field"><label class="field-label">Your name</label><input class="input" id="suName" placeholder="Parent's name"/></div>` : ''}
+      <div class="field"><label class="field-label">Email</label><input class="input" id="suEmail" placeholder="you@example.com" type="email"/></div>
+      <div class="field"><label class="field-label">Password</label><input class="input" id="suPassword" placeholder="••••••••" type="password"/></div>
+      <button class="btn btn-primary btn-block" data-action="${mode==='login'?'login-student':'signup-student'}">${mode==='login'?'Log in':'Create account'}</button>
+      <p class="muted" style="text-align:center; font-size:13px; margin-top:16px;">
+        ${mode==='login'
+          ? `New here? <a style="color:var(--primary); font-weight:600;" data-action="student-auth-mode" data-mode="signup">Create an account →</a>`
+          : `Already have an account? <a style="color:var(--primary); font-weight:600;" data-action="student-auth-mode" data-mode="login">Log in →</a>`}
+      </p>
+    </div>
+  </div>`;
+}
+
+/* =========================================================
+   CUSTOMER PORTAL — STUDENT DASHBOARD
+========================================================= */
+function viewStudentDashboard(){
+  if(!state.session || state.profile?.role!=='student') return viewStudentAuth();
+  if(studentDataStatus!=='ready'){
+    return `${navbar()}${studentDataStatus==='error' ? errorScreen('dashboard') : loadingScreen('your dashboard')}`;
+  }
+  const totalDue = myEnrollments.filter(e=>e.status!=='paid').reduce((s,e)=>s+e.fee,0);
+  return `
+  ${navbar()}
+  <div class="wrap view-transition" style="padding-top:32px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
+      <div>
+        <div class="eyebrow">Student dashboard</div>
+        <h1 style="font-size:26px; margin-top:4px;">Hi ${state.profile.full_name || 'there'} 👋</h1>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:24px;" class="grid-2">
+      <div class="glass stat-card"><div class="eyebrow">Active enrollments</div><div class="stat-num">${myEnrollments.length}</div></div>
+      <div class="glass stat-card"><div class="eyebrow">Fee due</div><div class="stat-num" style="color:${totalDue>0?'var(--red)':'var(--green)'}">₹${totalDue}</div></div>
+      <div class="glass stat-card"><div class="eyebrow">Payments made</div><div class="stat-num">${myPayments.length}</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <div class="glass" style="padding:24px;">
+          <h3 style="font-size:16px; margin-bottom:16px;">My enrollments</h3>
+          ${myEnrollments.length ? `<div style="display:flex; flex-direction:column; gap:10px;">
+            ${myEnrollments.map(e=>{
+              const myReview = myReviews.find(r=>r.enrollment_id===e.id);
+              return `<div class="ticket">
+                <div class="ticket-stub" style="background:#6C5CE722; color:#6C5CE7;"><div class="t-day">${(e.schedule||'').slice(0,3).toUpperCase()||'—'}</div></div>
+                <div class="ticket-perf"></div>
+                <div class="ticket-body" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                  <div>
+                    <div style="font-weight:700; font-size:14.5px;">${e.subject}</div>
+                    <div class="muted" style="font-size:12.5px;">with ${e.teacherName} · ${e.schedule||'schedule TBC'}</div>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <span class="badge ${e.status==='paid'?'badge-green':e.status==='due'?'badge-amber':'badge-red'}">${e.status.toUpperCase()}</span>
+                    ${myReview
+                      ? `<span class="badge badge-blue" style="cursor:pointer;" data-action="open-review" data-id="${e.id}">${starString(myReview.rating)[0]} Edit review</span>`
+                      : `<button class="btn btn-ghost btn-sm" data-action="open-review" data-id="${e.id}">⭐ Leave a review</button>`}
+                  </div>
+                </div>
+              </div>`;}).join('')}
+          </div>` : `<p class="muted" style="font-size:13.5px;">No enrollments yet — browse teachers and enroll to get started.</p><button class="btn btn-primary btn-sm" style="margin-top:12px;" data-action="go" data-view="browse">Browse teachers</button>`}
+        </div>
+      </div>
+
+      <div>
+        <div class="glass" style="padding:24px; margin-bottom:20px;">
+          <h3 style="font-size:16px; margin-bottom:16px;">Fee status</h3>
+          ${myEnrollments.length ? `<div style="display:flex; flex-direction:column; gap:12px;">
+            ${myEnrollments.map(e=>`
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:12px; border-radius:12px; background:var(--divider-soft);">
+              <div>
+                <div style="font-weight:600; font-size:13.5px;">${e.subject}</div>
+                <div class="muted" style="font-size:12px;">${e.teacherName}</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-family:var(--mono); font-weight:700; font-size:14px;">₹${e.fee}</div>
+                <span class="badge ${e.status==='paid'?'badge-green':e.status==='due'?'badge-amber':'badge-red'}">${e.status.toUpperCase()}</span>
+              </div>
+            </div>`).join('')}
+          </div>` : `<p class="muted" style="font-size:13px;">Nothing to show yet.</p>`}
+          ${totalDue>0 ? `<button class="btn btn-primary btn-block" style="margin-top:16px;" data-action="open-pay">💳 Mark ₹${totalDue} as paid</button>` : ''}
+        </div>
+
+        <div class="glass" style="padding:24px;">
+          <h3 style="font-size:16px; margin-bottom:14px;">Payment history</h3>
+          ${myPayments.length ? `<table class="data-table">
+            <thead><tr><th>Date</th><th>Amt</th><th>Method</th></tr></thead>
+            <tbody>
+              ${myPayments.map(p=>`<tr><td class="muted">${new Date(p.paid_at).toLocaleDateString()}</td><td style="font-family:var(--mono)">₹${p.amount}</td><td class="muted">${p.method}</td></tr>`).join('')}
+            </tbody>
+          </table>` : `<p class="muted" style="font-size:13px;">No payments recorded yet.</p>`}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* =========================================================
+   TEACHER PORTAL — MARKETING HOME
+========================================================= */
+function viewTeacherHome(){
+  return `
+  ${navbar()}
+  <div class="wrap view-transition" style="padding-top:40px;">
+    <div class="glass fade-in" style="padding:56px 44px; text-align:center;">
+      <div class="eyebrow">For tutors, coaches & skill teachers</div>
+      <h1 style="font-size:40px; margin:14px 0 16px; max-width:640px; margin-left:auto; margin-right:auto; line-height:1.15;">Fill your batches. Get paid on time. Skip the spreadsheets.</h1>
+      <p class="muted" style="font-size:16px; max-width:520px; margin:0 auto 30px;">List your profile, manage your students and schedule, and track fees — all from one dashboard.</p>
+      <div style="display:flex; gap:12px; justify-content:center;">
+        <button class="btn btn-primary" data-action="go" data-view="teacherAuth" data-mode="signup">Register as a teacher</button>
+        <button class="btn btn-ghost" data-action="go" data-view="teacherAuth" data-mode="login">Log in</button>
+      </div>
+    </div>
+    <div style="margin-top:56px; display:grid; grid-template-columns:repeat(4,1fr); gap:16px;" class="grid-2 fade-in">
+      ${[
+        {icon:'👥',t:'Manage students',d:'See who has enrolled with you in one place.'},
+        {icon:'📅',t:'Weekly schedule',d:'Set your timings once, students see it instantly.'},
+        {icon:'💰',t:'Fee tracking',d:'See who has paid and who is due, at a glance.'},
+        {icon:'⭐',t:'Build your rating',d:'Reviews from real parents help you get discovered.'},
+      ].map(f=>`<div class="glass card" style="padding:22px;"><div style="font-size:24px;">${f.icon}</div><h3 style="font-size:15px; margin-top:10px;">${f.t}</h3><p class="muted" style="font-size:13px; margin-top:5px;">${f.d}</p></div>`).join('')}
+    </div>
+  </div>`;
+}
+
+/* =========================================================
+   TEACHER PORTAL — AUTH
+========================================================= */
+function viewTeacherAuth(){
+  if(state.session && state.profile?.role==='teacher') return viewTeacherDashboard();
+  const mode = state.teacherAuthMode;
+  return `
+  ${navbar()}
+  <div class="wrap view-transition" style="padding-top:60px; display:flex; justify-content:center;">
+    <div class="glass fade-in" style="padding:36px; width:100%; max-width:420px;">
+      <div class="eyebrow">Teacher portal</div>
+      <h2 style="font-size:24px; margin:8px 0 22px;">${mode==='login' ? 'Welcome back' : 'Register as a teacher'}</h2>
+      ${mode==='signup' ? `<div class="field"><label class="field-label">Your name</label><input class="input" id="tuName" placeholder="Full name"/></div>` : ''}
+      <div class="field"><label class="field-label">Email</label><input class="input" id="tuEmail" placeholder="you@example.com" type="email"/></div>
+      <div class="field"><label class="field-label">Password</label><input class="input" id="tuPassword" placeholder="••••••••" type="password"/></div>
+      <button class="btn btn-primary btn-block" data-action="${mode==='login'?'login-teacher':'signup-teacher'}">${mode==='login'?'Log in':'Create account'}</button>
+      <p class="muted" style="text-align:center; font-size:13px; margin-top:16px;">
+        ${mode==='login'
+          ? `New here? <a style="color:var(--primary); font-weight:600;" data-action="teacher-auth-mode" data-mode="signup">Register as a teacher →</a>`
+          : `Already have an account? <a style="color:var(--primary); font-weight:600;" data-action="teacher-auth-mode" data-mode="login">Log in →</a>`}
+      </p>
+    </div>
+  </div>`;
+}
+
+function teacherSidebar(){
+  const tabs = [
+    {id:'overview', icon:'📊', label:'Overview'},
+    {id:'students', icon:'👥', label:'Students'},
+    {id:'enquiries', icon:'✉️', label:'Enquiries', count: myEnquiries.length},
+    {id:'profile', icon:'⚙️', label:'Profile'},
+  ];
+  return `<div class="glass" style="padding:14px;">
+    ${tabs.map(t=>`<div class="sidebar-link ${state.teacherTab===t.id?'active':''}" style="justify-content:space-between;" data-action="teacher-tab" data-tab="${t.id}">
+      <span>${t.icon} ${t.label}</span>
+      ${t.count ? `<span class="badge badge-blue" style="padding:2px 8px;">${t.count}</span>` : ''}
+    </div>`).join('')}
+    <hr class="divider-dashed" style="margin:10px 0;">
+    <div class="sidebar-link" data-action="logout">🚪 Log out</div>
+  </div>`;
+}
+
+function teacherOverview(){
+  const pending = myStudents.filter(s=>s.feeStatus!=='paid').length;
+  return `
+  <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:20px;" class="grid-2">
+    <div class="glass stat-card"><div class="eyebrow">Total students</div><div class="stat-num">${myStudents.length}</div></div>
+    <div class="glass stat-card"><div class="eyebrow">Pending payments</div><div class="stat-num" style="color:var(--amber)">${pending}</div></div>
+    <div class="glass stat-card" style="cursor:pointer;" data-action="teacher-tab" data-tab="enquiries"><div class="eyebrow">Enquiries</div><div class="stat-num" style="color:var(--blue)">${myEnquiries.length}</div></div>
+    <div class="glass stat-card"><div class="eyebrow">Rating</div><div class="stat-num">${state.selectedTeacherProfile?.rating ?? '—'}</div></div>
+  </div>
+  <div class="glass" style="padding:22px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <h3 style="font-size:15.5px;">Share your profile</h3>
+      <button class="btn btn-ghost btn-sm" data-action="copy-profile-link">🔗 Copy link</button>
+    </div>
+    <p class="muted" style="font-size:13px;">Send parents a direct link to your profile so they can find and enroll with you.</p>
+  </div>`;
+}
+
+function teacherStudents(){
+  return `
+  <div class="glass" style="padding:22px;">
+    <h3 style="font-size:15.5px; margin-bottom:16px;">My students</h3>
+    ${myStudents.length ? `<table class="data-table">
+      <thead><tr><th>Name</th><th>Grade</th><th>Subject</th><th>Fee status</th><th>Fee</th></tr></thead>
+      <tbody>
+        ${myStudents.map(s=>`
+        <tr>
+          <td style="font-weight:600;">${s.name}</td>
+          <td class="muted">${s.grade}</td>
+          <td class="muted">${s.subject}</td>
+          <td><span class="badge ${s.feeStatus==='paid'?'badge-green':s.feeStatus==='due'?'badge-amber':'badge-red'}">${s.feeStatus.toUpperCase()}</span></td>
+          <td class="muted">₹${s.fee}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>` : `<p class="muted" style="font-size:13.5px;">No students enrolled yet. Share your profile link so parents can find you.</p>`}
+  </div>`;
+}
+
+function teacherEnquiries(){
+  return `
+  <div class="glass" style="padding:22px;">
+    <h3 style="font-size:15.5px; margin-bottom:16px;">Enquiries from parents</h3>
+    ${myEnquiries.length ? `<div style="display:flex; flex-direction:column; gap:12px;">
+      ${myEnquiries.map(q=>`
+      <div class="glass" style="padding:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:baseline; gap:12px;">
+          <div style="font-weight:700; font-size:14.5px;">${q.name}</div>
+          <div class="muted" style="font-size:12px; font-family:var(--mono); white-space:nowrap;">${new Date(q.createdAt).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}</div>
+        </div>
+        <p style="margin-top:8px; font-size:13.5px; line-height:1.6;" class="muted">${q.message}</p>
+      </div>`).join('')}
+    </div>` : `<p class="muted" style="font-size:13.5px;">No enquiries yet. Share your profile link so parents can reach out.</p>`}
+  </div>`;
+}
+
+function teacherProfileEdit(){
+  const t = state.selectedTeacherProfile || {};
+  return `
+  <div class="glass" style="padding:26px; max-width:560px;">
+    <h3 style="font-size:15.5px; margin-bottom:18px;">Edit my profile</h3>
+    <div class="field"><label class="field-label">Category</label>
+      <select class="input" id="peCategory">
+        ${CATS.map(c=>`<option value="${c.id}" ${t.category===c.id?'selected':''}>${c.icon} ${c.label}</option>`).join('')}
+      </select>
+    </div>
+    <div class="field"><label class="field-label">Subjects (comma separated)</label><input class="input" id="peSubjects" value="${(t.subjects||[]).join(', ')}" placeholder="Mathematics, Physics"/></div>
+    <div class="field"><label class="field-label">Location</label><input class="input" id="peLocation" value="${t.location||''}" placeholder="Sector 45, Gurugram"/></div>
+    <div class="field"><label class="field-label">Google Maps link (optional)</label><input class="input" id="peMapsLink" value="${t.maps_link||''}" placeholder="https://maps.app.goo.gl/..."/>
+      <p class="muted" style="font-size:12px; margin-top:6px;">Open Google Maps, find your place, tap Share, and paste the link here. Students will see it as a button on your profile.</p>
+    </div>
+    <div class="field">
+      <label class="field-label">Teaching location (for automatic distance)</label>
+      <input type="hidden" id="peLat" value="${t.lat ?? ''}"/>
+      <input type="hidden" id="peLng" value="${t.lng ?? ''}"/>
+      <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-ghost btn-sm" data-action="teacher-set-location" ${state.locatingMe?'disabled':''}>${state.locatingMe?'Locating…':'📍 Use my current location'}</button>
+        <span class="muted" style="font-size:12.5px;" id="peLocStatus">${(t.lat!=null && t.lng!=null) ? 'Location set — students will see their distance to you' : 'Not set yet — students won\'t see a distance until you set this'}</span>
+      </div>
+      <p class="muted" style="font-size:12px; margin-top:6px;">Stand at (or near) where you teach and tap the button — this replaces typing in a distance by hand, since it's calculated live from each student's own location.</p>
+    </div>
+    <div class="field"><label class="field-label">Experience</label><input class="input" id="peExperience" value="${t.experience||''}" placeholder="8 yrs"/></div>
+    <div class="field"><label class="field-label">Monthly fee (₹)</label><input class="input" id="peFee" type="number" value="${t.fee_start||0}"/></div>
+    <div class="field"><label class="field-label">Bio</label><textarea class="input" id="peBio" rows="3" placeholder="Tell parents about your teaching style...">${t.bio||''}</textarea></div>
+    <div class="field">
+      <label class="field-label">Weekly schedule — one slot per line, as <code>Day | Time | Subject</code></label>
+      <textarea class="input" id="peSchedule" rows="3" placeholder="Mon | 4:00–5:00 PM | Mathematics
+Wed | 4:00–5:00 PM | Mathematics">${(t.schedule_slots||[]).map(s=>`${s.day} | ${s.time} | ${s.subj}`).join('\n')}</textarea>
+    </div>
+    <button class="btn btn-primary" data-action="save-profile">Save changes</button>
+  </div>`;
+}
+
+function viewTeacherDashboard(){
+  if(!state.session || state.profile?.role!=='teacher') return viewTeacherAuth();
+  if(teacherDataStatus!=='ready'){
+    return `${navbar()}${teacherDataStatus==='error' ? errorScreen('dashboard') : loadingScreen('your dashboard')}`;
+  }
+  const tabMap = {overview:teacherOverview, students:teacherStudents, enquiries:teacherEnquiries, profile:teacherProfileEdit};
+  return `
+  ${navbar()}
+  <div class="wrap view-transition" style="padding-top:32px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:22px;">
+      <div>
+        <div class="eyebrow">Teacher dashboard</div>
+        <h1 style="font-size:26px; margin-top:4px;">Welcome back, ${state.profile.full_name || 'there'} 👋</h1>
+      </div>
+    </div>
+    <div class="dash-layout">
+      <div>${teacherSidebar()}</div>
+      <div>${tabMap[state.teacherTab]()}</div>
+    </div>
+  </div>`;
+}
+
+/* =========================================================
+   MODALS
+========================================================= */
+let modalHTML = '';
+function openModal(html){ modalHTML = html; renderModal(); }
+function closeModal(){ modalHTML=''; renderModal(); }
+function renderModal(){
+  let root = document.getElementById('modalRoot');
+  if(!root){ root = document.createElement('div'); root.id='modalRoot'; document.body.appendChild(root); }
+  root.innerHTML = modalHTML ? `<div class="modal-backdrop" data-action="close-modal">${modalHTML}</div>` : '';
+}
+
+function locationPromptModal(){
+  return `<div class="glass modal" style="text-align:center;">
+    <div style="font-size:34px;">📍</div>
+    <h3 style="font-size:18px; margin-top:10px;">Find teachers near you</h3>
+    <p class="muted" style="font-size:13.5px; margin-top:6px; line-height:1.5;">
+      Share your location and every teacher card will show exactly how far
+      they are from you, in km. You can change this anytime.
+    </p>
+    <div style="display:flex; gap:10px; margin-top:20px;">
+      <button class="btn btn-ghost btn-block" data-action="onboarding-location-skip">Not now</button>
+      <button class="btn btn-primary btn-block" data-action="onboarding-location-allow">Share my location</button>
+    </div>
+  </div>`;
+}
+
+function enquiryModal(id){
+  const t = TEACHERS.find(x=>x.id===id);
+  return `<div class="glass modal">
+    <h3 style="font-size:18px; margin-bottom:4px;">Enquire with ${t.name}</h3>
+    <p class="muted" style="font-size:13px; margin-bottom:18px;">They'll see this in their dashboard.</p>
+    <div class="field"><label class="field-label">Message</label><textarea class="input" id="enquiryMsg" rows="3">Hi ${t.name}, I'd like to know more about your ${t.subjects[0]||'classes'}.</textarea></div>
+    <div style="display:flex; gap:10px; margin-top:6px;">
+      <button class="btn btn-ghost btn-block" data-action="close-modal">Cancel</button>
+      <button class="btn btn-primary btn-block" data-action="send-enquiry" data-id="${t.id}" data-name="${t.name}">Send enquiry</button>
+    </div>
+  </div>`;
+}
+
+function reviewModal(enrollmentId){
+  const e = myEnrollments.find(x=>x.id===enrollmentId);
+  const existing = myReviews.find(r=>r.enrollment_id===enrollmentId);
+  const current = existing?.rating || 5;
+  return `<div class="glass modal">
+    <h3 style="font-size:18px; margin-bottom:4px;">Rate ${e.teacherName}</h3>
+    <p class="muted" style="font-size:13px; margin-bottom:18px;">For ${e.subject}. This helps other parents choose a teacher.</p>
+    <div class="field">
+      <label class="field-label">Rating</label>
+      <div id="reviewStars" style="display:flex; gap:6px; font-size:28px;">
+        ${[1,2,3,4,5].map(n=>`<span data-star="${n}" style="cursor:pointer; color:${n<=current?'var(--amber)':'var(--text-dimmer)'};" onclick="document.querySelectorAll('#reviewStars span').forEach((s,i)=>s.style.color = i<${n} ? 'var(--amber)':'var(--text-dimmer)'); document.getElementById('reviewRating').value=${n};">★</span>`).join('')}
+      </div>
+      <input type="hidden" id="reviewRating" value="${current}"/>
+    </div>
+    <div class="field"><label class="field-label">Comment (optional)</label><textarea class="input" id="reviewComment" rows="3" placeholder="How was the class?">${existing?.comment || ''}</textarea></div>
+    <div style="display:flex; gap:10px; margin-top:6px;">
+      <button class="btn btn-ghost btn-block" data-action="close-modal">Cancel</button>
+      <button class="btn btn-primary btn-block" data-action="submit-review" data-enrollment="${enrollmentId}" data-teacher="${e.teacherId}">Submit</button>
+    </div>
+  </div>`;
+}
+
+function payModal(){
+  const totalDue = myEnrollments.filter(e=>e.status!=='paid').reduce((s,e)=>s+e.fee,0);
+  return `<div class="glass modal">
+    <h3 style="font-size:18px; margin-bottom:4px;">Mark fees as paid</h3>
+    <p class="muted" style="font-size:13px; margin-bottom:18px;">Total due across all enrollments. (This records the payment — it does not move real money.)</p>
+    <div style="text-align:center; padding:20px 0;">
+      <div style="font-family:var(--mono); font-size:36px; font-weight:700;">₹${totalDue}</div>
+    </div>
+    <div class="field">
+      <label class="field-label">Payment method</label>
+      <select class="input" id="payMethod">
+        <option>UPI</option><option>Card</option><option>Netbanking</option><option>Cash</option>
+      </select>
+    </div>
+    <button class="btn btn-primary btn-block" style="margin-top:10px;" data-action="confirm-pay">Confirm ₹${totalDue} as paid</button>
+  </div>`;
+}
+
+/* =========================================================
+   RENDER + EVENTS
+========================================================= */
+function loadingScreen(what){
+  return `<div class="wrap view-transition" style="padding-top:100px; text-align:center;">
+    <div class="glass" style="padding:48px; max-width:420px; margin:0 auto;">
+      <div style="font-size:28px;">⏳</div>
+      <p class="muted" style="margin-top:12px;">Loading ${what||'teachers'}…</p>
+    </div>
+  </div>`;
+}
+function errorScreen(what){
+  return `<div class="wrap view-transition" style="padding-top:100px; text-align:center;">
+    <div class="glass" style="padding:48px; max-width:460px; margin:0 auto;">
+      <div style="font-size:28px;">⚠️</div>
+      <h3 style="margin-top:12px; font-size:17px;">Couldn't load ${what||'data'}</h3>
+      <p class="muted" style="margin-top:6px; font-size:13.5px;">Check your connection and Supabase configuration, then try again.</p>
+      <button class="btn btn-primary" style="margin-top:18px;" data-action="retry-load">Try again</button>
+    </div>
+  </div>`;
+}
+
+const NEEDS_TEACHERS = new Set(['home','browse','teacherProfile']);
+
+function render(){
+  if(!isConfigured()){ document.getElementById('app').innerHTML = setupMissingScreen(); return; }
+  const views = {
+    home: viewHome, browse: viewBrowse, teacherProfile: viewTeacherProfile,
+    studentAuth: viewStudentAuth, studentDashboard: viewStudentDashboard,
+    teacherHome: viewTeacherHome, teacherAuth: viewTeacherAuth, teacherDashboard: viewTeacherDashboard,
+  };
+  let html;
+  if(NEEDS_TEACHERS.has(state.view) && teachersStatus !== 'ready'){
+    html = navbar() + (teachersStatus === 'error' ? errorScreen('teachers') : loadingScreen('teachers'));
+  }else if(state.view==='studentDashboard' && state.session && state.profile?.role==='student' && studentDataStatus==='idle'){
+    ensureStudentData(); // status was reset (e.g. by a background auth refresh) — refetch instead of showing a permanent loader
+    html = navbar() + loadingScreen('your dashboard');
+  }else if(state.view==='teacherDashboard' && state.session && state.profile?.role==='teacher' && teacherDataStatus==='idle'){
+    ensureTeacherData();
+    html = navbar() + loadingScreen('your dashboard');
+  }else{
+    html = views[state.view]();
+  }
+  document.getElementById('app').innerHTML = html;
+}
+
+document.addEventListener('click', (e)=>{
+  const el = e.target.closest('[data-action]');
+  if(!el) return;
+  const action = el.dataset.action;
+  switch(action){
+    case 'go-home':
+      nav(state.portal==='customer' ? 'home' : 'teacherHome'); break;
+    case 'go':
+      if(el.dataset.mode && el.dataset.view==='teacherAuth') state.teacherAuthMode = el.dataset.mode;
+      if(el.dataset.mode && el.dataset.view==='studentAuth') state.studentAuthMode = el.dataset.mode;
+      nav(el.dataset.view); break;
+    case 'switch-portal':
+      state.portal = el.dataset.portal;
+      nav(state.portal==='customer' ? 'home' : (state.session && state.profile?.role==='teacher' ? 'teacherDashboard' : 'teacherHome'));
+      break;
+    case 'filter-cat':
+      state.filters.category = el.dataset.cat;
+      nav('browse');
+      break;
+    case 'set-filter-cat':
+      state.filters.category = el.dataset.cat;
+      render();
+      break;
+    case 'search-from-hero':
+      state.filters.query = document.getElementById('heroSearch').value;
+      nav('browse');
+      break;
+    case 'view-teacher':
+      nav('teacherProfile', {selectedTeacherId: el.dataset.id});
+      break;
+    case 'open-enquiry':
+      if(!state.session || state.profile?.role!=='student'){ toast('Please log in as a parent/student first', 'warn'); nav('studentAuth'); return; }
+      openModal(enquiryModal(el.dataset.id));
+      break;
+    case 'close-modal':
+      // el is whichever ancestor carries data-action="close-modal" — that's
+      // only ever the backdrop itself (buttons inside the modal have their
+      // own data-action). Only close if the click landed on that element
+      // directly, so clicking inside the modal box doesn't dismiss it.
+      if(e.target === el) closeModal();
+      break;
+    case 'send-enquiry': {
+      const msg = document.getElementById('enquiryMsg').value;
+      sb.from('enquiries').insert({ teacher_id: el.dataset.id, student_id: state.session.user.id, message: msg })
+        .then(({error})=>{
+          if(error){ toast('❌ ' + error.message, 'err'); return; }
+          closeModal();
+          toast('✅ Enquiry sent to ' + el.dataset.name + '!', 'ok');
+        });
+      break;
+    }
+    case 'enroll-now': {
+      const t = TEACHERS.find(x=>x.id===el.dataset.id);
+      if(!state.session || state.profile?.role!=='student'){ toast('Please log in as a parent/student first', 'warn'); nav('studentAuth'); return; }
+      sb.from('enrollments').insert({
+        student_id: state.session.user.id, teacher_id: t.id, subject: t.subjects[0]||'General',
+        schedule: (t.schedule[0] ? `${t.schedule[0].day} ${t.schedule[0].time}` : ''), fee: t.feeStart, status:'due',
+      }).then(({error})=>{
+        if(error){ toast('❌ ' + error.message, 'err'); return; }
+        toast('✅ Enrolled with ' + t.name + '!', 'ok');
+        studentDataStatus = 'idle';
+        nav('studentDashboard');
+      });
+      break;
+    }
+    case 'student-auth-mode':
+      state.studentAuthMode = el.dataset.mode; render(); break;
+    case 'teacher-auth-mode':
+      state.teacherAuthMode = el.dataset.mode; render(); break;
+    case 'login-student':
+      signInStudent(document.getElementById('suEmail').value, document.getElementById('suPassword').value);
+      break;
+    case 'signup-student':
+      signUpStudent(document.getElementById('suName').value, document.getElementById('suEmail').value, document.getElementById('suPassword').value);
+      break;
+    case 'login-teacher':
+      signInTeacher(document.getElementById('tuEmail').value, document.getElementById('tuPassword').value);
+      break;
+    case 'signup-teacher':
+      signUpTeacher(document.getElementById('tuName').value, document.getElementById('tuEmail').value, document.getElementById('tuPassword').value);
+      break;
+    case 'logout':
+      logout();
+      break;
+    case 'toggle-theme':
+      toggleTheme();
+      break;
+    case 'teacher-tab':
+      state.teacherTab = el.dataset.tab;
+      if(el.dataset.tab==='profile') loadOwnTeacherProfile();
+      else render();
+      break;
+    case 'copy-profile-link': {
+      const link = location.origin + location.pathname + '?teacher=' + state.session.user.id;
+      navigator.clipboard.writeText(link).then(()=>toast('🔗 Link copied to clipboard', 'ok'));
+      break;
+    }
+    case 'save-profile':
+      saveTeacherProfile();
+      break;
+    case 'use-my-location':
+      useMyLocation();
+      break;
+    case 'onboarding-location-allow':
+      useMyLocationOnboarding();
+      break;
+    case 'onboarding-location-skip':
+      try{ localStorage.setItem('npt-location-declined', '1'); }catch(e){}
+      closeModal();
+      break;
+    case 'teacher-set-location': {
+      // Updates the DOM directly rather than calling render() — a full
+      // re-render would regenerate this form from state.selectedTeacherProfile
+      // and discard any other unsaved field edits the teacher has typed.
+      if(!navigator.geolocation){ toast('Location isn\'t supported in this browser', 'warn'); break; }
+      const btn = el;
+      const originalLabel = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Locating…';
+      navigator.geolocation.getCurrentPosition(
+        (pos)=>{
+          const latEl = document.getElementById('peLat');
+          const lngEl = document.getElementById('peLng');
+          const statusEl = document.getElementById('peLocStatus');
+          if(latEl && lngEl){
+            latEl.value = pos.coords.latitude;
+            lngEl.value = pos.coords.longitude;
+          }
+          if(statusEl) statusEl.textContent = 'Location set — students will see their distance to you';
+          btn.disabled = false;
+          btn.textContent = originalLabel;
+          toast('📍 Teaching location captured — remember to save changes', 'ok');
+        },
+        ()=>{
+          btn.disabled = false;
+          btn.textContent = originalLabel;
+          toast('❌ Couldn\'t get your location — check permissions and try again', 'err');
+        },
+        { enableHighAccuracy:false, timeout:10000 }
+      );
+      break;
+    }
+    case 'open-review':
+      openModal(reviewModal(parseInt(el.dataset.id)));
+      break;
+    case 'submit-review': {
+      const enrollmentId = parseInt(el.dataset.enrollment);
+      const teacherId = el.dataset.teacher;
+      const rating = parseInt(document.getElementById('reviewRating').value);
+      const comment = document.getElementById('reviewComment').value.trim();
+      sb.from('reviews').upsert({
+        teacher_id: teacherId, student_id: state.session.user.id, enrollment_id: enrollmentId,
+        rating, comment,
+      }, { onConflict: 'enrollment_id' }).then(({error})=>{
+        if(error){ toast('❌ ' + error.message, 'err'); return; }
+        closeModal();
+        toast('✅ Thanks for the review!', 'ok');
+        studentDataStatus = 'idle';
+        ensureStudentData(true);
+        ensureTeachers(true); // refresh the teacher's averaged rating everywhere it's shown
+      });
+      break;
+    }
+    case 'open-pay':
+      openModal(payModal());
+      break;
+    case 'confirm-pay':
+      confirmPay(document.getElementById('payMethod').value);
+      break;
+    case 'retry-load':
+      ensureTeachers(true);
+      if(state.view==='studentDashboard') ensureStudentData(true);
+      if(state.view==='teacherDashboard') ensureTeacherData(true);
+      break;
+  }
+});
+
+async function loadOwnTeacherProfile(){
+  const { data, error } = await sb.from('teacher_profiles').select('*, schedule_slots(day,time,subj)').eq('profile_id', state.session.user.id).single();
+  if(error){ toast('❌ ' + error.message, 'err'); return; }
+  state.selectedTeacherProfile = data;
+  render();
+}
+
+async function saveTeacherProfile(){
+  const uid = state.session.user.id;
+  const payload = {
+    category: document.getElementById('peCategory').value,
+    subjects: document.getElementById('peSubjects').value.split(',').map(s=>s.trim()).filter(Boolean),
+    location: document.getElementById('peLocation').value,
+    maps_link: document.getElementById('peMapsLink').value.trim(),
+    lat: document.getElementById('peLat').value ? parseFloat(document.getElementById('peLat').value) : null,
+    lng: document.getElementById('peLng').value ? parseFloat(document.getElementById('peLng').value) : null,
+    experience: document.getElementById('peExperience').value,
+    fee_start: parseInt(document.getElementById('peFee').value) || 0,
+    bio: document.getElementById('peBio').value,
+  };
+  const { error } = await sb.from('teacher_profiles').update(payload).eq('profile_id', uid);
+  if(error){ toast('❌ ' + error.message, 'err'); return; }
+
+  const scheduleLines = document.getElementById('peSchedule').value.split('\n').map(l=>l.trim()).filter(Boolean);
+  const slots = scheduleLines.map(l=>{
+    const [day,time,subj] = l.split('|').map(s=>s.trim());
+    return { teacher_id: uid, day, time, subj };
+  }).filter(s=>s.day && s.time && s.subj);
+  await sb.from('schedule_slots').delete().eq('teacher_id', uid);
+  if(slots.length) await sb.from('schedule_slots').insert(slots);
+
+  toast('✅ Profile updated', 'ok');
+  ensureTeachers(true);
+  loadOwnTeacherProfile();
+}
+
+async function confirmPay(method){
+  const due = myEnrollments.filter(e=>e.status!=='paid');
+  const total = due.reduce((s,e)=>s+e.fee,0);
+  for(const e of due){
+    await sb.from('enrollments').update({status:'paid'}).eq('id', e.id);
+    await sb.from('payments').insert({ enrollment_id:e.id, student_id: state.session.user.id, amount:e.fee, method });
+  }
+  closeModal();
+  toast('✅ Recorded ₹' + total + ' as paid.', 'ok');
+  studentDataStatus = 'idle';
+  ensureStudentData(true);
+}
+
+document.addEventListener('keydown', (e)=>{
+  if(e.key !== 'Enter') return;
+  const id = e.target.id;
+  if(id==='suName' || id==='suEmail' || id==='suPassword'){
+    e.preventDefault();
+    if(state.studentAuthMode==='login'){
+      signInStudent(document.getElementById('suEmail').value, document.getElementById('suPassword').value);
+    }else{
+      signUpStudent(document.getElementById('suName').value, document.getElementById('suEmail').value, document.getElementById('suPassword').value);
+    }
+  }
+  if(id==='tuName' || id==='tuEmail' || id==='tuPassword'){
+    e.preventDefault();
+    if(state.teacherAuthMode==='login'){
+      signInTeacher(document.getElementById('tuEmail').value, document.getElementById('tuPassword').value);
+    }else{
+      signUpTeacher(document.getElementById('tuName').value, document.getElementById('tuEmail').value, document.getElementById('tuPassword').value);
+    }
+  }
+});
+
+boot();
+</script>
+</body>
+</html>

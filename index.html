@@ -536,6 +536,12 @@ let lastAuthUserId = null;
 // they're mid-flight so the listener updates state silently and lets the
 // explicit flow's own nav()/render() do the (single) visible transition.
 let authFlowInProgress = false;
+// Tiny bit of state for the "forgot password" modal — which step it's on,
+// and the email the code was sent to (so "resend" and the reset call don't
+// need the user to retype it). Not part of the main `state` object since
+// nothing outside the modal itself needs it, and it should reset every
+// time the modal is reopened rather than persisting like a real setting.
+let fpState = { step: 'request', email: '' };
 
 async function boot(){
   if(!isConfigured()){ render(); return; }
@@ -736,6 +742,55 @@ async function signInAdmin(username, password){
 async function logout(){
   await sb.auth.signOut();
   nav(state.portal==='customer' ? 'home' : 'teacherHome');
+}
+
+/* =========================================================
+   FORGOT PASSWORD — email code, then set a new password
+   Works the same for parents/students and teachers, since both are just
+   Supabase auth accounts; the email address is all it needs. Uses Supabase's
+   OTP-style recovery (a 6-digit code emailed to the user, verified with
+   verifyOtp) instead of the default reset-link flow, so there's no redirect
+   URL to configure for a static GitHub Pages site — see README Part 3.
+========================================================= */
+async function sendResetCode(email){
+  if(!email) return toast('Enter your email first', 'warn');
+  authFlowInProgress = true;
+  try{
+    const { error } = await sb.auth.resetPasswordForEmail(email);
+    if(error){ toast('❌ ' + error.message, 'err'); return; }
+    fpState.email = email;
+    fpState.step = 'verify';
+    openModal(forgotPasswordModal());
+    toast('📧 Check your email for a reset code', 'ok');
+  }finally{
+    authFlowInProgress = false;
+  }
+}
+
+async function completePasswordReset(code, newPassword, confirmPassword){
+  if(!code || !newPassword || !confirmPassword) return toast('Please fill in all fields', 'warn');
+  if(newPassword.length < 6) return toast('Password must be at least 6 characters', 'warn');
+  if(newPassword !== confirmPassword) return toast('Passwords don\'t match', 'warn');
+  authFlowInProgress = true;
+  try{
+    // Verifying the emailed code signs the user in (it's proof they own the
+    // inbox), which is what then lets updateUser() below actually change
+    // the password on that account.
+    const { data, error } = await sb.auth.verifyOtp({ email: fpState.email, token: code, type: 'recovery' });
+    if(error){ toast('❌ ' + error.message, 'err'); return; }
+    const { error: updateError } = await sb.auth.updateUser({ password: newPassword });
+    if(updateError){ toast('❌ ' + updateError.message, 'err'); return; }
+    closeModal();
+    state.session = data.session;
+    lastAuthUserId = data.session?.user?.id || null;
+    await refreshProfile();
+    toast('✅ Password changed — you\'re logged in', 'ok');
+    if(state.profile?.role==='student'){ studentDataStatus = 'idle'; nav('studentDashboard'); }
+    else if(state.profile?.role==='teacher'){ teacherDataStatus = 'idle'; nav('teacherDashboard'); }
+    else render();
+  }finally{
+    authFlowInProgress = false;
+  }
 }
 
 /* =========================================================
@@ -1187,6 +1242,7 @@ function viewStudentAuth(){
       ${mode==='signup' ? `<div class="field"><label class="field-label">Your name</label><input class="input" id="suName" placeholder="Parent's name"/></div>` : ''}
       <div class="field"><label class="field-label">Email</label><input class="input" id="suEmail" placeholder="you@example.com" type="email"/></div>
       <div class="field"><label class="field-label">Password</label><input class="input" id="suPassword" placeholder="••••••••" type="password"/></div>
+      ${mode==='login' ? `<p style="text-align:right; margin:-10px 0 16px;"><a style="color:var(--primary); font-weight:600; cursor:pointer; font-size:12.5px;" data-action="open-forgot-password">Forgot password?</a></p>` : ''}
       <button class="btn btn-primary btn-block" data-action="${mode==='login'?'login-student':'signup-student'}">${mode==='login'?'Log in':'Create account'}</button>
       <p class="muted" style="text-align:center; font-size:13px; margin-top:16px;">
         ${mode==='login'
@@ -1324,6 +1380,7 @@ function viewTeacherAuth(){
       ${mode==='signup' ? `<div class="field"><label class="field-label">Your name</label><input class="input" id="tuName" placeholder="Full name"/></div>` : ''}
       <div class="field"><label class="field-label">Email</label><input class="input" id="tuEmail" placeholder="you@example.com" type="email"/></div>
       <div class="field"><label class="field-label">Password</label><input class="input" id="tuPassword" placeholder="••••••••" type="password"/></div>
+      ${mode==='login' ? `<p style="text-align:right; margin:-10px 0 16px;"><a style="color:var(--primary); font-weight:600; cursor:pointer; font-size:12.5px;" data-action="open-forgot-password">Forgot password?</a></p>` : ''}
       <button class="btn btn-primary btn-block" data-action="${mode==='login'?'login-teacher':'signup-teacher'}">${mode==='login'?'Log in':'Create account'}</button>
       <p class="muted" style="text-align:center; font-size:13px; margin-top:16px;">
         ${mode==='login'
@@ -1634,6 +1691,33 @@ function reviewModal(enrollmentId){
   </div>`;
 }
 
+function forgotPasswordModal(){
+  if(fpState.step === 'verify'){
+    return `<div class="glass modal">
+      <h3 style="font-size:18px; margin-bottom:4px;">Enter your code</h3>
+      <p class="muted" style="font-size:13px; margin-bottom:18px;">We sent a 6-digit code to <strong>${fpState.email}</strong>. Enter it below along with a new password.</p>
+      <div class="field"><label class="field-label">Code</label><input class="input" id="fpCode" placeholder="123456" inputmode="numeric" maxlength="6"/></div>
+      <div class="field"><label class="field-label">New password</label><input class="input" id="fpNewPassword" placeholder="••••••••" type="password"/></div>
+      <div class="field"><label class="field-label">Confirm new password</label><input class="input" id="fpConfirmPassword" placeholder="••••••••" type="password"/></div>
+      <button class="btn btn-primary btn-block" data-action="fp-reset">Reset password</button>
+      <p class="muted" style="text-align:center; font-size:13px; margin-top:16px;">
+        Didn't get a code? <a style="color:var(--primary); font-weight:600; cursor:pointer;" data-action="fp-resend">Resend</a>
+        &nbsp;·&nbsp;
+        <a style="color:var(--primary); font-weight:600; cursor:pointer;" data-action="fp-back">Use a different email</a>
+      </p>
+    </div>`;
+  }
+  return `<div class="glass modal">
+    <h3 style="font-size:18px; margin-bottom:4px;">Reset your password</h3>
+    <p class="muted" style="font-size:13px; margin-bottom:18px;">Enter the email on your account and we'll send you a code to reset your password.</p>
+    <div class="field"><label class="field-label">Email</label><input class="input" id="fpEmail" placeholder="you@example.com" type="email" value="${fpState.email}"/></div>
+    <div style="display:flex; gap:10px; margin-top:6px;">
+      <button class="btn btn-ghost btn-block" data-action="close-modal">Cancel</button>
+      <button class="btn btn-primary btn-block" data-action="fp-send-code">Send code</button>
+    </div>
+  </div>`;
+}
+
 function payModal(){
   const totalDue = myEnrollments.filter(e=>e.status!=='paid').reduce((s,e)=>s+e.fee,0);
   return `<div class="glass modal">
@@ -1844,6 +1928,30 @@ document.addEventListener('click', (e)=>{
     case 'signup-teacher':
       setBtnLoading(el, true);
       signUpTeacher(document.getElementById('tuName').value, document.getElementById('tuEmail').value, document.getElementById('tuPassword').value).finally(()=>setBtnLoading(el, false));
+      break;
+    case 'open-forgot-password':
+      fpState = { step: 'request', email: '' };
+      openModal(forgotPasswordModal());
+      break;
+    case 'fp-send-code':
+      setBtnLoading(el, true);
+      sendResetCode(document.getElementById('fpEmail').value.trim()).finally(()=>setBtnLoading(el, false));
+      break;
+    case 'fp-resend':
+      setBtnLoading(el, true);
+      sendResetCode(fpState.email).finally(()=>setBtnLoading(el, false));
+      break;
+    case 'fp-back':
+      fpState.step = 'request';
+      openModal(forgotPasswordModal());
+      break;
+    case 'fp-reset':
+      setBtnLoading(el, true);
+      completePasswordReset(
+        document.getElementById('fpCode').value.trim(),
+        document.getElementById('fpNewPassword').value,
+        document.getElementById('fpConfirmPassword').value
+      ).finally(()=>setBtnLoading(el, false));
       break;
     case 'logout':
       setBtnLoading(el, true);
@@ -2066,6 +2174,22 @@ document.addEventListener('keydown', (e)=>{
     const btn = document.querySelector('[data-action="login-admin"]');
     setBtnLoading(btn, true);
     signInAdmin(document.getElementById('adUsername').value, document.getElementById('adPassword').value).finally(()=>setBtnLoading(btn, false));
+  }
+  if(id==='fpEmail'){
+    e.preventDefault();
+    const btn = document.querySelector('[data-action="fp-send-code"]');
+    setBtnLoading(btn, true);
+    sendResetCode(document.getElementById('fpEmail').value.trim()).finally(()=>setBtnLoading(btn, false));
+  }
+  if(id==='fpCode' || id==='fpNewPassword' || id==='fpConfirmPassword'){
+    e.preventDefault();
+    const btn = document.querySelector('[data-action="fp-reset"]');
+    setBtnLoading(btn, true);
+    completePasswordReset(
+      document.getElementById('fpCode').value.trim(),
+      document.getElementById('fpNewPassword').value,
+      document.getElementById('fpConfirmPassword').value
+    ).finally(()=>setBtnLoading(btn, false));
   }
 });
 

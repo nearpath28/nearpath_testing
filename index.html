@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>NearPath Tutors — Find the right teacher, close to home</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236C5CE7'/%3E%3Cstop offset='100%25' stop-color='%23EC4899'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='24' fill='url(%23g)'/%3E%3Cpath d='M50 30 L34 40 L50 50 L66 40 Z' fill='%23fff'/%3E%3Cpath d='M40 43 L40 58 Q40 66 50 66 Q60 66 60 58 L60 43 L50 49 Z' fill='%23fff' opacity='0.92'/%3E%3Cline x1='66' y1='40' x2='66' y2='56' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='66' cy='59' r='3.4' fill='%23fff'/%3E%3C/svg%3E" />
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
@@ -59,6 +60,36 @@
 }
 *{box-sizing:border-box; margin:0; padding:0;}
 html{scroll-behavior:smooth;}
+
+/* ---------------------------------------------------------------
+   Theme toggle — simple cross-fade.
+   When the browser supports the View Transitions API, toggleTheme()
+   calls document.startViewTransition(). That gives us a snapshot of the
+   old theme and a snapshot of the new theme stacked on top of each
+   other; this just fades the new one in over the old one. Kept to
+   opacity only (no clip-path/filter) so there's nothing for the browser
+   to resample frame-to-frame. Browsers without support (or people with
+   reduced-motion on) just get an instant swap — see the JS fallback in
+   toggleTheme().
+--------------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference){
+  ::view-transition-old(root),
+  ::view-transition-new(root){
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-old(root){ z-index: 1; }
+  ::view-transition-new(root){
+    z-index: 2;
+    animation: theme-fade 220ms ease-out;
+  }
+  @keyframes theme-fade{
+    from{ opacity: 0; }
+    to{ opacity: 1; }
+  }
+}
+
+
 body{
   font-family: var(--body);
   background: var(--bg);
@@ -113,6 +144,14 @@ h1,h2,h3,h4{ font-family: var(--display); font-weight:600; letter-spacing:-0.01e
 .btn-ghost:hover{ background: var(--glass-hi); transform: translateY(-2px); }
 .btn-sm{ padding:9px 16px; font-size:13px; }
 .btn-block{ width:100%; }
+.btn-loading{ position:relative; pointer-events:none; color:transparent !important; }
+.btn-loading .btn-spinner{
+  position:absolute; top:50%; left:50%; width:16px; height:16px; margin:-8px 0 0 -8px;
+  border-radius:50%; border:2px solid rgba(255,255,255,0.4); border-top-color:#fff;
+  animation: btn-spin .7s linear infinite;
+}
+.btn-ghost.btn-loading .btn-spinner{ border-color: rgba(120,120,140,0.35); border-top-color: var(--text); }
+@keyframes btn-spin{ to{ transform: rotate(360deg); } }
 .pill{ display:inline-flex; align-items:center; gap:6px; padding:7px 14px; border-radius:100px; font-size:13px; font-weight:600; border:1px solid var(--glass-border); background:var(--glass); cursor:pointer; transition: all .2s ease; white-space:nowrap;}
 .pill:hover{ background: var(--glass-hi); transform: translateY(-1px); }
 .pill.active{ background: linear-gradient(135deg, var(--primary), var(--primary2)); border-color:transparent; color:#fff; }
@@ -241,11 +280,17 @@ table.data-table tr:hover td{ background: var(--divider-soft); }
    SUPABASE CONFIG — fill these in from your Supabase project
    (Project Settings → API). See README.md for step-by-step setup.
 ========================================================= */
-const SUPABASE_URL = 'https://givaalwvmgksyeqsxvur.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdpdmFhbHd2bWdrc3llcXN4dnVyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyNDU5MjcsImV4cCI6MjEwMDgyMTkyN30.4uwUzQ4bHTvwx0byPbAlN-Eyjz_V-4j2Wkub9tO0Bh8';
+const SUPABASE_URL = 'https://cloltuitbpxzjipskzhb.supabase.co/';
+const SUPABASE_ANON_KEY = 'sb_publishable_jxbHGhZSFqv6Aw1XNVQPfA_wMJr3ECi';
 const sb = (SUPABASE_URL.startsWith('http'))
   ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   : null;
+// The admin login screen shows a "username" field for a friendlier feel,
+// but under the hood it signs in as this fixed Supabase auth account —
+// see README "Part 7" for how to create it. The real gate is the account's
+// password (checked by Supabase, not by this frontend code) plus its
+// profiles.role='admin', which is what the delete policies check.
+const ADMIN_EMAIL = 'admin@nearpathtutors.internal';
 </script>
 
 <script>
@@ -272,12 +317,15 @@ const state = {
   session: null,       // supabase auth session, or null
   profile: null,        // row from `profiles` table for the signed-in user
   selectedTeacherId: null,
-  filters: { category:'all', query:'', minRating:0, maxFee:3000 },
+  selectedTeacherFrom: 'home',  // 'home' | 'browse' — which page the teacher profile was opened from, for the back button
+  filters: { category:'all', query:'', sortDistance:false },
   teacherTab: 'overview',
   studentAuthMode: 'login',   // 'login' | 'signup'
   teacherAuthMode: 'login',
   myLocation: null,      // { lat, lng } for the person browsing — used to auto-calc distance to each teacher
   locatingMe: false,     // true while a geolocation request is in flight
+  postLoginRedirect: null,   // { view, selectedTeacherId, selectedTeacherFrom, reopenEnquiryFor } — where (and what) to restore after logging in or signing up mid-action, anywhere on the site
+  adminTab: 'teachers',       // 'teachers' | 'students' — which list the admin panel is showing
 };
 try{
   var savedLoc = localStorage.getItem('npt-my-location');
@@ -294,11 +342,18 @@ function haversineKm(lat1, lng1, lat2, lng2){
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
 }
 
+// Raw distance in km from the browsing person to a teacher, or null if
+// either side's coordinates aren't known yet. Used for sorting.
+function distanceKmToTeacher(t){
+  if(!state.myLocation || t.lat==null || t.lng==null) return null;
+  return haversineKm(state.myLocation.lat, state.myLocation.lng, t.lat, t.lng);
+}
+
 // Formatted distance from the browsing person to a teacher, or null if
 // either side's coordinates aren't known yet. Always expressed in km.
 function distanceToTeacher(t){
-  if(!state.myLocation || t.lat==null || t.lng==null) return null;
-  const km = haversineKm(state.myLocation.lat, state.myLocation.lng, t.lat, t.lng);
+  const km = distanceKmToTeacher(t);
+  if(km==null) return null;
   return (km < 0.1 ? '<0.1' : km.toFixed(1)) + ' km away';
 }
 
@@ -363,6 +418,10 @@ let teacherReviews = [];    // reviews shown on a teacher's public profile page
 let teacherReviewsStatus = 'idle';
 let teacherReviewsForId = null;
 
+let ADMIN_TEACHERS = [];    // every teacher profile, for the admin panel
+let ADMIN_STUDENTS = [];    // every student profile, for the admin panel
+let adminDataStatus = 'idle'; // idle | loading | ready | error
+
 function nav(view, extra){
   state.view = view;
   if(extra) Object.assign(state, extra);
@@ -371,15 +430,25 @@ function nav(view, extra){
   if(view==='teacherProfile' && state.selectedTeacherId) ensureTeacherReviews(state.selectedTeacherId);
   if(view==='studentDashboard') ensureStudentData();
   if(view==='teacherDashboard') ensureTeacherData();
+  if(view==='adminDashboard') ensureAdminData();
   render();
 }
 
 function currentTheme(){ return document.documentElement.getAttribute('data-theme') || 'dark'; }
-function toggleTheme(){
+
+function toggleTheme(btn){
   const next = currentTheme()==='dark' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', next);
-  try{ localStorage.setItem('npt-theme', next); }catch(e){}
-  render(); // re-render so the toggle button's icon/label stays in sync
+  const applyTheme = () => {
+    document.documentElement.setAttribute('data-theme', next);
+    try{ localStorage.setItem('npt-theme', next); }catch(e){}
+    render(); // re-render so the toggle button's icon/label stays in sync
+  };
+
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const canAnimate = document.startViewTransition && !reduceMotion;
+  if(!canAnimate){ applyTheme(); return; }
+
+  document.startViewTransition(applyTheme);
 }
 
 function toast(msg, type){
@@ -394,15 +463,54 @@ function toast(msg, type){
   setTimeout(()=>{ el.style.transition='opacity .4s ease, transform .4s ease'; el.style.opacity='0'; el.style.transform='translateX(40px)'; setTimeout(()=>el.remove(),400); }, 3200);
 }
 
+// Puts a button into/out of a spinning "buffering" state while an async
+// auth call is in flight, so there's no awkward static gap before the
+// next screen appears. Safe to call even if the view has already been
+// re-rendered out from under the original button (e.g. after a
+// successful login swaps the whole page) — the .finally() just no-ops
+// on a detached element.
+function setBtnLoading(btn, loading){
+  if(!btn) return;
+  if(loading){
+    if(btn.querySelector('.btn-spinner')) return; // already loading
+    btn.classList.add('btn-loading');
+    btn.disabled = true;
+    const spin = document.createElement('span');
+    spin.className = 'btn-spinner';
+    btn.appendChild(spin);
+  }else{
+    btn.classList.remove('btn-loading');
+    btn.disabled = false;
+    const spin = btn.querySelector('.btn-spinner');
+    if(spin) spin.remove();
+  }
+}
+
 function starString(rating){
   const full = Math.round(rating||0);
   return '★'.repeat(full) + '☆'.repeat(5-full);
+}
+// Maps a 1–5 rating to a color along a red → amber → green gradient, so
+// low ratings read as a warning and high ratings read as a strong
+// positive, with a smooth blend in between. 0/no rating stays neutral.
+function ratingColor(rating){
+  if(!rating) return 'var(--text-dimmer)';
+  const clamped = Math.max(1, Math.min(5, rating));
+  const hue = (clamped - 1) / 4 * 120; // 1★=0 (red) … 5★=120 (green)
+  return `hsl(${hue.toFixed(0)}, 72%, 50%)`;
+}
+// Translucent background version of ratingColor(), for badge fills.
+function ratingColorBg(rating){
+  if(!rating) return 'transparent';
+  const clamped = Math.max(1, Math.min(5, rating));
+  const hue = (clamped - 1) / 4 * 120;
+  return `hsla(${hue.toFixed(0)}, 72%, 50%, 0.15)`;
 }
 // Small inline badge for teacher cards — shows "New" instead of a fake
 // star rating for teachers who don't have any reviews yet.
 function ratingBadgeSmall(t){
   if(!t.reviews) return `<div class="badge badge-blue">🆕 New</div>`;
-  return `<div class="badge badge-amber">${starString(t.rating)[0]} ${t.rating}</div>`;
+  return `<div class="badge" style="background:${ratingColorBg(t.rating)}; color:${ratingColor(t.rating)};">${starString(t.rating)[0]} ${t.rating}</div>`;
 }
 
 /* =========================================================
@@ -418,6 +526,16 @@ async function refreshProfile(){
 }
 
 let lastAuthUserId = null;
+// Supabase fires SIGNED_IN on onAuthStateChange as soon as signUp()/
+// signInWithPassword() resolves internally — which lands *before* our own
+// signUpStudent/signInStudent/etc functions below finish their own
+// refreshProfile() + nav(). Without this flag, that listener's render()
+// briefly repaints the still-open auth dialog (now with a session but the
+// old view) right before nav() switches to the dashboard, which looks like
+// the dialog "reloading" for a moment. The explicit flows set this while
+// they're mid-flight so the listener updates state silently and lets the
+// explicit flow's own nav()/render() do the (single) visible transition.
+let authFlowInProgress = false;
 
 async function boot(){
   if(!isConfigured()){ render(); return; }
@@ -431,9 +549,10 @@ async function boot(){
     const newUserId = session?.user?.id || null;
     if(newUserId !== lastAuthUserId){
       await refreshProfile();
-      studentDataStatus = 'idle'; teacherDataStatus = 'idle';
+      studentDataStatus = 'idle'; teacherDataStatus = 'idle'; adminDataStatus = 'idle';
       lastAuthUserId = newUserId;
     }
+    if(authFlowInProgress) return;
     render();
   });
 
@@ -445,7 +564,7 @@ async function boot(){
   // support ?teacher=<id> deep links (e.g. shared from a teacher's dashboard)
   const params = new URLSearchParams(location.search);
   const sharedTeacher = params.get('teacher');
-  if(sharedTeacher){ state.view = 'teacherProfile'; state.selectedTeacherId = sharedTeacher; }
+  if(sharedTeacher){ state.view = 'teacherProfile'; state.selectedTeacherId = sharedTeacher; state.selectedTeacherFrom = 'home'; }
 
   ensureTeachers();
   render();
@@ -458,77 +577,160 @@ async function boot(){
   }
 }
 
+// Screens that are themselves part of the login/signup funnel — not worth
+// remembering as "where the user was", since landing back on them after
+// authenticating would just undo the flow instead of resuming a task.
+const AUTH_FUNNEL_VIEWS = new Set(['studentAuth','teacherAuth','teacherHome','teacherOnboarding','adminAuth']);
+// Snapshots the current screen right before sending the user off to log in
+// or sign up, so they can be dropped back exactly where they were —
+// including reopening things like the enquiry form — once they're done.
+// Called from every point on the site that redirects to studentAuth/
+// teacherAuth because an action needed an account first.
+function captureAuthRedirect(extra){
+  if(AUTH_FUNNEL_VIEWS.has(state.view)) return; // nothing worth remembering
+  state.postLoginRedirect = { view: state.view, selectedTeacherId: state.selectedTeacherId, selectedTeacherFrom: state.selectedTeacherFrom, ...extra };
+}
+// After logging in or signing up anywhere on the site, this sends the user
+// back to whatever screen prompted the login (restoring the teacher profile,
+// reopening the enquiry modal, etc.) instead of always dropping them on a
+// fixed default screen. Falls back to defaultView when there's nothing to
+// restore (e.g. they arrived at the auth screen directly, not mid-task).
+function goPostAuth(defaultView){
+  const redirect = state.postLoginRedirect;
+  state.postLoginRedirect = null;
+  if(redirect){
+    const { reopenEnquiryFor, ...navState } = redirect;
+    nav(navState.view, navState);
+    if(reopenEnquiryFor) openModal(enquiryModal(reopenEnquiryFor));
+    return;
+  }
+  nav(defaultView);
+}
+
 async function signUpStudent(name, email, password){
   if(!name || !email || !password) return toast('Please fill in all fields', 'warn');
   if(password.length < 6) return toast('Password must be at least 6 characters', 'warn');
-  const { data, error } = await sb.auth.signUp({ email, password, options:{ data:{ full_name:name, role:'student' } } });
-  if(error) return toast('❌ ' + error.message, 'err');
-  if(data.user){
-    await sb.from('profiles').insert({ id:data.user.id, role:'student', full_name:name });
-  }
-  if(data.session){
-    state.session = data.session;
-    lastAuthUserId = data.session.user.id;
-    await refreshProfile();
-    studentDataStatus = 'idle';
-    toast('🎉 Account created!', 'ok');
-    nav('studentDashboard');
-  }else{
-    toast('✅ Account created — check your email to confirm, then log in.', 'ok');
-    state.studentAuthMode = 'login';
-    render();
+  authFlowInProgress = true;
+  try{
+    const { data, error } = await sb.auth.signUp({ email, password, options:{ data:{ full_name:name, role:'student' } } });
+    if(error) return toast('❌ ' + error.message, 'err');
+    if(data.user){
+      await sb.from('profiles').insert({ id:data.user.id, role:'student', full_name:name });
+    }
+    if(data.session){
+      state.session = data.session;
+      lastAuthUserId = data.session.user.id;
+      await refreshProfile();
+      studentDataStatus = 'idle';
+      toast('🎉 Account created!', 'ok');
+      goPostAuth('studentDashboard');
+    }else{
+      toast('✅ Account created — check your email to confirm, then log in.', 'ok');
+      state.studentAuthMode = 'login';
+      render();
+    }
+  }finally{
+    authFlowInProgress = false;
   }
 }
 
 async function signInStudent(email, password){
   if(!email || !password) return toast('Please fill in all fields', 'warn');
-  const { data, error } = await sb.auth.signInWithPassword({ email, password });
-  if(error) return toast('❌ ' + error.message, 'err');
-  state.session = data.session;
-  lastAuthUserId = data.session?.user?.id || null;
-  await refreshProfile();
-  studentDataStatus = 'idle';
-  toast('👋 Logged in successfully', 'ok');
-  nav('studentDashboard');
+  authFlowInProgress = true;
+  try{
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if(error) return toast('❌ ' + error.message, 'err');
+    state.session = data.session;
+    lastAuthUserId = data.session?.user?.id || null;
+    await refreshProfile();
+    studentDataStatus = 'idle';
+    toast('👋 Logged in successfully', 'ok');
+    goPostAuth('studentDashboard');
+  }finally{
+    authFlowInProgress = false;
+  }
 }
 
 async function signUpTeacher(name, email, password){
   if(!name || !email || !password) return toast('Please fill in all fields', 'warn');
   if(password.length < 6) return toast('Password must be at least 6 characters', 'warn');
-  const { data, error } = await sb.auth.signUp({ email, password, options:{ data:{ full_name:name, role:'teacher' } } });
-  if(error) return toast('❌ ' + error.message, 'err');
-  if(data.user){
-    await sb.from('profiles').insert({ id:data.user.id, role:'teacher', full_name:name });
-    await sb.from('teacher_profiles').insert({
-      profile_id:data.user.id, initials: name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(),
-      color: AVATAR_COLORS[Math.floor(Math.random()*AVATAR_COLORS.length)], category:'academics',
-      subjects:[], location:'', lat:null, lng:null, fee_start:0, fee_unit:'/month', experience:'', bio:'',
-    });
-  }
-  if(data.session){
-    state.session = data.session;
-    lastAuthUserId = data.session.user.id;
-    await refreshProfile();
-    teacherDataStatus = 'idle';
-    toast('🎉 Teacher account created — fill in your profile so students can find you.', 'ok');
-    nav('teacherDashboard');
-  }else{
-    toast('✅ Account created — check your email to confirm, then log in.', 'ok');
-    state.teacherAuthMode = 'login';
-    render();
+  authFlowInProgress = true;
+  try{
+    const { data, error } = await sb.auth.signUp({ email, password, options:{ data:{ full_name:name, role:'teacher' } } });
+    if(error) return toast('❌ ' + error.message, 'err');
+    let freshTeacherProfile = null;
+    if(data.user){
+      await sb.from('profiles').insert({ id:data.user.id, role:'teacher', full_name:name });
+      freshTeacherProfile = {
+        profile_id:data.user.id, initials: name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(),
+        color: AVATAR_COLORS[Math.floor(Math.random()*AVATAR_COLORS.length)], category:'academics',
+        subjects:[], location:'', lat:null, lng:null, fee_start:0, fee_unit:'/month', experience:'', bio:'',
+      };
+      await sb.from('teacher_profiles').insert(freshTeacherProfile);
+    }
+    if(data.session){
+      state.session = data.session;
+      lastAuthUserId = data.session.user.id;
+      await refreshProfile();
+      teacherDataStatus = 'idle';
+      // A brand-new teacher has no listing details yet — send them straight
+      // into a one-time onboarding panel instead of the (still-empty) dashboard.
+      state.selectedTeacherProfile = { ...freshTeacherProfile, schedule_slots: [] };
+      toast('🎉 Teacher account created — let\'s fill in your profile.', 'ok');
+      goPostAuth('teacherOnboarding');
+    }else{
+      toast('✅ Account created — check your email to confirm, then log in.', 'ok');
+      state.teacherAuthMode = 'login';
+      render();
+    }
+  }finally{
+    authFlowInProgress = false;
   }
 }
 
 async function signInTeacher(email, password){
   if(!email || !password) return toast('Please fill in all fields', 'warn');
-  const { data, error } = await sb.auth.signInWithPassword({ email, password });
-  if(error) return toast('❌ ' + error.message, 'err');
-  state.session = data.session;
-  lastAuthUserId = data.session?.user?.id || null;
-  await refreshProfile();
-  teacherDataStatus = 'idle';
-  toast('👋 Welcome back', 'ok');
-  nav('teacherDashboard');
+  authFlowInProgress = true;
+  try{
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if(error) return toast('❌ ' + error.message, 'err');
+    state.session = data.session;
+    lastAuthUserId = data.session?.user?.id || null;
+    await refreshProfile();
+    teacherDataStatus = 'idle';
+    toast('👋 Welcome back', 'ok');
+    goPostAuth('teacherDashboard');
+  }finally{
+    authFlowInProgress = false;
+  }
+}
+
+// The "username" field is a cosmetic check only — it just avoids a confusing
+// "wrong password" error if someone fat-fingers the field. The actual gate is
+// Supabase auth (the account's real password) plus its profiles.role being
+// 'admin', which is what the delete policies in schema.sql check server-side.
+async function signInAdmin(username, password){
+  if(!username || !password) return toast('Please fill in all fields', 'warn');
+  if(username.trim().toLowerCase() !== 'admin') return toast('❌ Unknown admin username', 'err');
+  authFlowInProgress = true;
+  try{
+    const { data, error } = await sb.auth.signInWithPassword({ email: ADMIN_EMAIL, password });
+    if(error) return toast('❌ Incorrect password', 'err');
+    state.session = data.session;
+    lastAuthUserId = data.session?.user?.id || null;
+    await refreshProfile();
+    if(state.profile?.role !== 'admin'){
+      await sb.auth.signOut();
+      state.session = null; state.profile = null; lastAuthUserId = null;
+      toast('❌ This account is not set up as an admin', 'err');
+      return;
+    }
+    adminDataStatus = 'idle';
+    toast('🔓 Admin access granted', 'ok');
+    nav('adminDashboard');
+  }finally{
+    authFlowInProgress = false;
+  }
 }
 
 async function logout(){
@@ -645,6 +847,35 @@ async function ensureTeacherReviews(teacherId, force){
   render();
 }
 
+// Loads every profile for the admin panel. Deliberately two plain queries
+// (rather than an embedded join) merged client-side, so it works the same
+// regardless of PostgREST's embed direction for the profiles<->teacher_profiles
+// relationship. RLS still applies: 'profiles' and 'teacher_profiles' are
+// both publicly readable, so this works whether or not the viewer is an admin —
+// it's the delete action below that's actually gated (see schema.sql).
+async function ensureAdminData(force){
+  if(!state.session || state.profile?.role!=='admin') return;
+  if(adminDataStatus==='ready' && !force) return;
+  adminDataStatus = 'loading';
+  try{
+    const [{data:profiles, error}, {data:teacherRows, error:tErr}] = await Promise.all([
+      sb.from('profiles').select('*').order('created_at',{ascending:false}),
+      sb.from('teacher_profiles').select('profile_id, category, subjects, fee_start, fee_unit, rating, reviews'),
+    ]);
+    if(error) throw error;
+    if(tErr) throw tErr;
+    const teacherById = {};
+    teacherRows.forEach(t=>{ teacherById[t.profile_id] = t; });
+    ADMIN_STUDENTS = profiles.filter(p=>p.role==='student');
+    ADMIN_TEACHERS = profiles.filter(p=>p.role==='teacher').map(p=>({ ...p, listing: teacherById[p.id] || null }));
+    adminDataStatus = 'ready';
+  }catch(err){
+    console.error('Failed to load admin data', err);
+    adminDataStatus = 'error';
+  }
+  render();
+}
+
 /* =========================================================
    SHARED CHROME (navbar)
 ========================================================= */
@@ -672,6 +903,7 @@ function navbar(){
           <div class="pill ${c==='customer'?'active':''}" data-action="switch-portal" data-portal="customer">👪 Parents</div>
           <div class="pill ${c==='teacher'?'active':''}" data-action="switch-portal" data-portal="teacher">🍎 Teachers</div>
           <button class="btn btn-ghost btn-sm" data-action="toggle-theme" title="Switch to ${currentTheme()==='dark'?'light':'dark'} theme" aria-label="Toggle theme">${currentTheme()==='dark' ? '☀️' : '🌙'}</button>
+          <button class="btn btn-ghost btn-sm" data-action="go-admin" title="Admin panel" aria-label="Admin panel">🛡️</button>
           ${loggedIn
             ? `<button class="btn btn-ghost btn-sm" data-action="logout">🚪 Log out</button>`
             : `<button class="btn btn-primary btn-sm" data-action="go" data-view="${c==='customer'?'studentAuth':'teacherAuth'}" data-mode="login">Log in</button>`}
@@ -726,7 +958,7 @@ function viewHome(){
         <h2 style="font-size:24px;">Featured near you</h2>
         <button class="btn btn-ghost btn-sm" data-action="go" data-view="browse">View all →</button>
       </div>
-      ${featured.length ? `<div class="grid-cards stagger">${featured.map(teacherCard).join('')}</div>` : `<div class="glass" style="padding:40px; text-align:center;"><p class="muted">No teachers have listed themselves yet — be the first!</p><button class="btn btn-primary btn-sm" style="margin-top:12px;" data-action="switch-portal" data-portal="teacher">Register as a teacher</button></div>`}
+      ${featured.length ? `<div class="grid-cards stagger">${featured.map(teacherCard).join('')}</div>` : `<div class="glass" style="padding:40px; text-align:center;"><p class="muted">No teachers have listed themselves yet — be the first!</p><button class="btn btn-primary btn-sm" style="margin-top:12px;" data-action="register-as-teacher">Register as a teacher</button></div>`}
     </div>
 
     <div style="margin-top:64px; display:grid; grid-template-columns:repeat(3,1fr); gap:20px;" class="fade-in grid-2">
@@ -773,13 +1005,23 @@ function teacherCard(t){
 ========================================================= */
 function filteredTeachers(){
   const f = state.filters;
-  return TEACHERS.filter(t=>{
+  const list = TEACHERS.filter(t=>{
     if(f.category!=='all' && t.category!==f.category) return false;
     if(f.query && !(t.name.toLowerCase().includes(f.query.toLowerCase()) || t.subjects.join(' ').toLowerCase().includes(f.query.toLowerCase()))) return false;
-    if(t.rating < f.minRating) return false;
-    if(t.feeStart > f.maxFee) return false;
     return true;
   });
+  if(f.sortDistance && state.myLocation){
+    // Nearest to farthest. Teachers without saved coordinates have no
+    // known distance, so they're pushed to the end rather than dropped.
+    list.sort((a,b)=>{
+      const da = distanceKmToTeacher(a), db = distanceKmToTeacher(b);
+      if(da==null && db==null) return 0;
+      if(da==null) return 1;
+      if(db==null) return -1;
+      return da - db;
+    });
+  }
+  return list;
 }
 
 function viewBrowse(){
@@ -816,12 +1058,13 @@ function viewBrowse(){
             </div>
           </div>
           <div class="field">
-            <label class="field-label">Minimum rating: ${state.filters.minRating.toFixed(1)}+</label>
-            <input type="range" min="0" max="5" step="0.5" value="${state.filters.minRating}" style="width:100%;" oninput="state.filters.minRating=parseFloat(this.value); renderList(); this.previousElementSibling.textContent='Minimum rating: '+parseFloat(this.value).toFixed(1)+'+'">
-          </div>
-          <div class="field">
-            <label class="field-label">Max fee: ₹${state.filters.maxFee}/mo</label>
-            <input type="range" min="0" max="3000" step="100" value="${state.filters.maxFee}" style="width:100%;" oninput="state.filters.maxFee=parseInt(this.value); renderList(); this.previousElementSibling.textContent='Max fee: ₹'+this.value+'/mo'">
+            <label class="field-label">Sort</label>
+            ${state.myLocation ? `
+              <div class="pill ${state.filters.sortDistance?'active':''}" style="display:inline-flex;" data-action="toggle-sort-distance">📍 Nearest to farthest</div>
+            ` : `
+              <p class="muted" style="font-size:12.5px; margin-bottom:8px;">Share your location to sort teachers by distance.</p>
+              <button class="btn btn-primary btn-sm" data-action="use-my-location" ${state.locatingMe?'disabled':''}>${state.locatingMe?'Locating…':'📍 Use my location'}</button>
+            `}
           </div>
         </div>
       </div>
@@ -843,7 +1086,7 @@ function viewTeacherProfile(){
   return `
   ${navbar()}
   <div class="wrap view-transition" style="padding-top:32px;">
-    <button class="btn btn-ghost btn-sm" data-action="go" data-view="browse" style="margin-bottom:20px;">← Back to search</button>
+    <button class="btn btn-ghost btn-sm" data-action="go" data-view="${state.selectedTeacherFrom==='browse'?'browse':'home'}" style="margin-bottom:20px;">← Back to ${state.selectedTeacherFrom==='browse'?'search':'home'}</button>
     <div class="grid-2">
       <div>
         <div class="glass" style="padding:28px;">
@@ -854,8 +1097,8 @@ function viewTeacherProfile(){
               <div class="muted" style="font-size:13.5px; margin-top:4px;">${cat.icon} ${t.subjects.join(' · ') || 'No subjects listed'} &nbsp;·&nbsp; ${t.experience} experience</div>
               <div style="display:flex; align-items:center; gap:10px; margin-top:8px;">
                 ${t.reviews ? `
-                  <span class="stars">${starString(t.rating)}</span>
-                  <span style="font-weight:700; font-size:14px;">${t.rating}</span>
+                  <span class="stars" style="color:${ratingColor(t.rating)};">${starString(t.rating)}</span>
+                  <span style="font-weight:700; font-size:14px; color:${ratingColor(t.rating)};">${t.rating}</span>
                   <span class="muted" style="font-size:13px;">(${t.reviews} review${t.reviews!==1?'s':''})</span>
                 ` : `<span class="badge badge-blue">🆕 New — no reviews yet</span>`}
               </div>
@@ -922,7 +1165,7 @@ function reviewsSectionBody(){
       <div style="padding-bottom:14px; border-bottom:1px solid var(--divider);">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <span style="font-weight:700; font-size:13.5px;">${r.profiles?.full_name || 'A parent'}</span>
-          <span class="stars" style="font-size:12px;">${starString(r.rating)}</span>
+          <span class="stars" style="font-size:12px; color:${ratingColor(r.rating)};">${starString(r.rating)}</span>
         </div>
         ${r.comment ? `<p class="muted" style="font-size:13px; margin-top:6px; line-height:1.6;">${r.comment}</p>` : ''}
       </div>`).join('')}
@@ -947,8 +1190,8 @@ function viewStudentAuth(){
       <button class="btn btn-primary btn-block" data-action="${mode==='login'?'login-student':'signup-student'}">${mode==='login'?'Log in':'Create account'}</button>
       <p class="muted" style="text-align:center; font-size:13px; margin-top:16px;">
         ${mode==='login'
-          ? `New here? <a style="color:var(--primary); font-weight:600;" data-action="student-auth-mode" data-mode="signup">Create an account →</a>`
-          : `Already have an account? <a style="color:var(--primary); font-weight:600;" data-action="student-auth-mode" data-mode="login">Log in →</a>`}
+          ? `New here? <a style="color:var(--primary); font-weight:600; cursor:pointer;" data-action="student-auth-mode" data-mode="signup">Create an account →</a>`
+          : `Already have an account? <a style="color:var(--primary); font-weight:600; cursor:pointer;" data-action="student-auth-mode" data-mode="login">Log in →</a>`}
       </p>
     </div>
   </div>`;
@@ -1084,8 +1327,8 @@ function viewTeacherAuth(){
       <button class="btn btn-primary btn-block" data-action="${mode==='login'?'login-teacher':'signup-teacher'}">${mode==='login'?'Log in':'Create account'}</button>
       <p class="muted" style="text-align:center; font-size:13px; margin-top:16px;">
         ${mode==='login'
-          ? `New here? <a style="color:var(--primary); font-weight:600;" data-action="teacher-auth-mode" data-mode="signup">Register as a teacher →</a>`
-          : `Already have an account? <a style="color:var(--primary); font-weight:600;" data-action="teacher-auth-mode" data-mode="login">Log in →</a>`}
+          ? `New here? <a style="color:var(--primary); font-weight:600; cursor:pointer;" data-action="teacher-auth-mode" data-mode="signup">Register as a teacher →</a>`
+          : `Already have an account? <a style="color:var(--primary); font-weight:600; cursor:pointer;" data-action="teacher-auth-mode" data-mode="login">Log in →</a>`}
       </p>
     </div>
   </div>`;
@@ -1186,7 +1429,6 @@ function teacherProfileEdit(){
         <button type="button" class="btn btn-ghost btn-sm" data-action="teacher-set-location" ${state.locatingMe?'disabled':''}>${state.locatingMe?'Locating…':'📍 Use my current location'}</button>
         <span class="muted" style="font-size:12.5px;" id="peLocStatus">${(t.lat!=null && t.lng!=null) ? 'Location set — students will see their distance to you' : 'Not set yet — students won\'t see a distance until you set this'}</span>
       </div>
-      <p class="muted" style="font-size:12px; margin-top:6px;">Stand at (or near) where you teach and tap the button — this replaces typing in a distance by hand, since it's calculated live from each student's own location.</p>
     </div>
     <div class="field"><label class="field-label">Experience</label><input class="input" id="peExperience" value="${t.experience||''}" placeholder="8 yrs"/></div>
     <div class="field"><label class="field-label">Monthly fee (₹)</label><input class="input" id="peFee" type="number" value="${t.fee_start||0}"/></div>
@@ -1197,6 +1439,61 @@ function teacherProfileEdit(){
 Wed | 4:00–5:00 PM | Mathematics">${(t.schedule_slots||[]).map(s=>`${s.day} | ${s.time} | ${s.subj}`).join('\n')}</textarea>
     </div>
     <button class="btn btn-primary" data-action="save-profile">Save changes</button>
+  </div>`;
+}
+
+// One-time panel shown immediately after a teacher signs up. It asks for
+// the exact same details as the "Profile" tab in the dashboard (same field
+// IDs, so it can reuse the dashboard's save/location logic), but is its
+// own view — the Profile tab itself is untouched, and teachers can always
+// come back and edit these same details there later.
+function teacherOnboardingFields(){
+  const t = state.selectedTeacherProfile || {};
+  return `
+    <div class="field"><label class="field-label">Category</label>
+      <select class="input" id="peCategory">
+        ${CATS.map(c=>`<option value="${c.id}" ${t.category===c.id?'selected':''}>${c.icon} ${c.label}</option>`).join('')}
+      </select>
+    </div>
+    <div class="field"><label class="field-label">Subjects (comma separated)</label><input class="input" id="peSubjects" value="${(t.subjects||[]).join(', ')}" placeholder="Mathematics, Physics"/></div>
+    <div class="field"><label class="field-label">Location</label><input class="input" id="peLocation" value="${t.location||''}" placeholder="Sector 45, Gurugram"/></div>
+    <div class="field"><label class="field-label">Google Maps link (optional)</label><input class="input" id="peMapsLink" value="${t.maps_link||''}" placeholder="https://maps.app.goo.gl/..."/>
+      <p class="muted" style="font-size:12px; margin-top:6px;">Open Google Maps, find your place, tap Share, and paste the link here. Students will see it as a button on your profile.</p>
+    </div>
+    <div class="field">
+      <label class="field-label">Teaching location (for automatic distance)</label>
+      <input type="hidden" id="peLat" value="${t.lat ?? ''}"/>
+      <input type="hidden" id="peLng" value="${t.lng ?? ''}"/>
+      <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-ghost btn-sm" data-action="teacher-set-location" ${state.locatingMe?'disabled':''}>${state.locatingMe?'Locating…':'📍 Use my current location'}</button>
+        <span class="muted" style="font-size:12.5px;" id="peLocStatus">${(t.lat!=null && t.lng!=null) ? 'Location set — students will see their distance to you' : 'Not set yet — students won\'t see a distance until you set this'}</span>
+      </div>
+    </div>
+    <div class="field"><label class="field-label">Experience</label><input class="input" id="peExperience" value="${t.experience||''}" placeholder="8 yrs"/></div>
+    <div class="field"><label class="field-label">Monthly fee (₹)</label><input class="input" id="peFee" type="number" value="${t.fee_start||0}"/></div>
+    <div class="field"><label class="field-label">Bio</label><textarea class="input" id="peBio" rows="3" placeholder="Tell parents about your teaching style...">${t.bio||''}</textarea></div>
+    <div class="field">
+      <label class="field-label">Weekly schedule — one slot per line, as <code>Day | Time | Subject</code></label>
+      <textarea class="input" id="peSchedule" rows="3" placeholder="Mon | 4:00–5:00 PM | Mathematics
+Wed | 4:00–5:00 PM | Mathematics">${(t.schedule_slots||[]).map(s=>`${s.day} | ${s.time} | ${s.subj}`).join('\n')}</textarea>
+    </div>`;
+}
+
+function viewTeacherOnboarding(){
+  if(!state.session || state.profile?.role!=='teacher') return viewTeacherAuth();
+  return `
+  ${navbar()}
+  <div class="wrap view-transition" style="padding-top:32px; padding-bottom:60px;">
+    <div class="glass" style="padding:30px; max-width:560px; margin:0 auto;">
+      <div class="eyebrow">Step 2 of 2</div>
+      <h1 style="font-size:24px; margin:6px 0 6px;">Set up your teacher profile</h1>
+      <p class="muted" style="font-size:13.5px; margin-bottom:22px;">This is what parents and students will see. You can always come back and change it later from your dashboard.</p>
+      ${teacherOnboardingFields()}
+      <div style="display:flex; align-items:center; gap:16px; margin-top:8px; flex-wrap:wrap;">
+        <button class="btn btn-primary" data-action="save-profile-onboarding">Save &amp; continue to dashboard</button>
+        <a href="#" style="color:var(--muted); font-size:13px;" data-action="skip-onboarding">Skip for now →</a>
+      </div>
+    </div>
   </div>`;
 }
 
@@ -1222,9 +1519,62 @@ function viewTeacherDashboard(){
   </div>`;
 }
 
-/* =========================================================
-   MODALS
-========================================================= */
+function viewAdminAuth(){
+  return `
+  ${navbar()}
+  <div class="wrap view-transition" style="padding-top:80px; max-width:420px; margin:0 auto;">
+    <div class="glass" style="padding:32px;">
+      <h2 style="font-size:22px; margin-bottom:6px;">🔒 Admin login</h2>
+      <p class="muted" style="font-size:13px; margin-bottom:22px;">Restricted — for site administrators only.</p>
+      <div class="field"><label class="field-label">Username</label><input class="input" id="adUsername" placeholder="admin"/></div>
+      <div class="field"><label class="field-label">Password</label><input class="input" id="adPassword" type="password" placeholder="••••••••"/></div>
+      <button class="btn btn-primary btn-block" data-action="login-admin">Log in</button>
+      <p class="muted" style="text-align:center; font-size:13px; margin-top:16px;"><a style="color:var(--text-dim); cursor:pointer;" data-action="go-home">← Back to site</a></p>
+    </div>
+  </div>`;
+}
+
+function viewAdminDashboard(){
+  if(!state.session || state.profile?.role!=='admin') return viewAdminAuth();
+  if(adminDataStatus!=='ready'){
+    return `${navbar()}${adminDataStatus==='error' ? errorScreen('admin data') : loadingScreen('the admin panel')}`;
+  }
+  const rows = state.adminTab==='teachers' ? ADMIN_TEACHERS : ADMIN_STUDENTS;
+  return `
+  ${navbar()}
+  <div class="wrap view-transition" style="padding-top:32px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:22px;">
+      <div>
+        <div class="eyebrow">Admin panel</div>
+        <h1 style="font-size:26px; margin-top:4px;">All profiles</h1>
+      </div>
+      <button class="btn btn-ghost btn-sm" data-action="logout">🚪 Log out</button>
+    </div>
+    <div style="display:flex; gap:10px; margin-bottom:18px;">
+      <div class="pill ${state.adminTab==='teachers'?'active':''}" data-action="admin-tab" data-tab="teachers">🍎 Teachers (${ADMIN_TEACHERS.length})</div>
+      <div class="pill ${state.adminTab==='students'?'active':''}" data-action="admin-tab" data-tab="students">👪 Students (${ADMIN_STUDENTS.length})</div>
+    </div>
+    <div class="glass" style="padding:22px;">
+      ${rows.length ? `<table class="data-table">
+        <thead><tr><th>Name</th>${state.adminTab==='teachers' ? '<th>Category</th><th>Subjects</th><th>Rating</th>' : ''}<th>Joined</th><th></th></tr></thead>
+        <tbody>
+          ${rows.map(p=>`
+          <tr>
+            <td style="font-weight:600;">${p.full_name || 'Unnamed'}</td>
+            ${state.adminTab==='teachers' ? `
+            <td class="muted">${p.listing?.category || '—'}</td>
+            <td class="muted">${(p.listing?.subjects||[]).join(', ') || '—'}</td>
+            <td class="muted">${p.listing?.reviews ? `${p.listing.rating}★ (${p.listing.reviews})` : 'New'}</td>` : ''}
+            <td class="muted">${new Date(p.created_at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}</td>
+            <td><button class="btn btn-ghost btn-sm" style="color:var(--red);" data-action="admin-delete-profile" data-id="${p.id}" data-name="${(p.full_name||'this user').replace(/"/g,'&quot;')}" data-role="${p.role}">🗑️ Remove</button></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>` : `<p class="muted" style="font-size:13.5px;">No ${state.adminTab} yet.</p>`}
+    </div>
+  </div>`;
+}
+
+
 let modalHTML = '';
 function openModal(html){ modalHTML = html; renderModal(); }
 function closeModal(){ modalHTML=''; renderModal(); }
@@ -1332,6 +1682,8 @@ function render(){
     home: viewHome, browse: viewBrowse, teacherProfile: viewTeacherProfile,
     studentAuth: viewStudentAuth, studentDashboard: viewStudentDashboard,
     teacherHome: viewTeacherHome, teacherAuth: viewTeacherAuth, teacherDashboard: viewTeacherDashboard,
+    teacherOnboarding: viewTeacherOnboarding,
+    adminAuth: viewAdminAuth, adminDashboard: viewAdminDashboard,
   };
   let html;
   if(NEEDS_TEACHERS.has(state.view) && teachersStatus !== 'ready'){
@@ -1342,6 +1694,9 @@ function render(){
   }else if(state.view==='teacherDashboard' && state.session && state.profile?.role==='teacher' && teacherDataStatus==='idle'){
     ensureTeacherData();
     html = navbar() + loadingScreen('your dashboard');
+  }else if(state.view==='adminDashboard' && state.session && state.profile?.role==='admin' && adminDataStatus==='idle'){
+    ensureAdminData();
+    html = navbar() + loadingScreen('the admin panel');
   }else{
     html = views[state.view]();
   }
@@ -1358,10 +1713,49 @@ document.addEventListener('click', (e)=>{
     case 'go':
       if(el.dataset.mode && el.dataset.view==='teacherAuth') state.teacherAuthMode = el.dataset.mode;
       if(el.dataset.mode && el.dataset.view==='studentAuth') state.studentAuthMode = el.dataset.mode;
+      if(el.dataset.view==='studentAuth' || el.dataset.view==='teacherAuth') captureAuthRedirect();
       nav(el.dataset.view); break;
     case 'switch-portal':
       state.portal = el.dataset.portal;
       nav(state.portal==='customer' ? 'home' : (state.session && state.profile?.role==='teacher' ? 'teacherDashboard' : 'teacherHome'));
+      break;
+    case 'go-admin':
+      nav(state.session && state.profile?.role==='admin' ? 'adminDashboard' : 'adminAuth');
+      break;
+    case 'login-admin':
+      setBtnLoading(el, true);
+      signInAdmin(document.getElementById('adUsername').value, document.getElementById('adPassword').value).finally(()=>setBtnLoading(el, false));
+      break;
+    case 'admin-tab':
+      state.adminTab = el.dataset.tab;
+      render();
+      break;
+    case 'admin-delete-profile': {
+      const name = el.dataset.name, role = el.dataset.role, id = el.dataset.id;
+      if(!confirm(`Delete ${role} "${name}"? This permanently removes their login and all related data (listings, enrollments, payments, reviews). This cannot be undone.`)) return;
+      setBtnLoading(el, true);
+      // Calls the admin-delete-user Edge Function, which deletes the
+      // Supabase Auth account itself (not just the profiles row). That
+      // auth deletion cascades down to profiles and everything tied to
+      // it, so the user is fully gone, not just logged-out-and-orphaned.
+      sb.functions.invoke('admin-delete-user', { body: { id } }).then(({data, error})=>{
+        if(error){ toast('❌ ' + error.message, 'err'); return; }
+        if(data?.error){ toast('❌ ' + data.error, 'err'); return; }
+        toast('🗑️ Removed ' + name, 'ok');
+        adminDataStatus = 'idle';
+        ensureAdminData();
+        teachersStatus = 'idle'; // the removed teacher may be cached in the public listing too
+      }).finally(()=>setBtnLoading(el, false));
+      break;
+    }
+    case 'register-as-teacher':
+      state.portal = 'teacher';
+      if(state.session && state.profile?.role==='teacher'){
+        nav('teacherDashboard');
+      }else{
+        state.teacherAuthMode = 'signup';
+        nav('teacherAuth');
+      }
       break;
     case 'filter-cat':
       state.filters.category = el.dataset.cat;
@@ -1371,15 +1765,24 @@ document.addEventListener('click', (e)=>{
       state.filters.category = el.dataset.cat;
       render();
       break;
+    case 'toggle-sort-distance':
+      state.filters.sortDistance = !state.filters.sortDistance;
+      render();
+      break;
     case 'search-from-hero':
       state.filters.query = document.getElementById('heroSearch').value;
       nav('browse');
       break;
     case 'view-teacher':
-      nav('teacherProfile', {selectedTeacherId: el.dataset.id});
+      nav('teacherProfile', {selectedTeacherId: el.dataset.id, selectedTeacherFrom: state.view==='browse' ? 'browse' : 'home'});
       break;
     case 'open-enquiry':
-      if(!state.session || state.profile?.role!=='student'){ toast('Please log in as a parent/student first', 'warn'); nav('studentAuth'); return; }
+      if(!state.session || state.profile?.role!=='student'){
+        captureAuthRedirect({ reopenEnquiryFor: el.dataset.id });
+        toast('Please log in as a parent/student first', 'warn');
+        nav('studentAuth');
+        return;
+      }
       openModal(enquiryModal(el.dataset.id));
       break;
     case 'close-modal':
@@ -1391,17 +1794,26 @@ document.addEventListener('click', (e)=>{
       break;
     case 'send-enquiry': {
       const msg = document.getElementById('enquiryMsg').value;
+      setBtnLoading(el, true);
       sb.from('enquiries').insert({ teacher_id: el.dataset.id, student_id: state.session.user.id, message: msg })
         .then(({error})=>{
           if(error){ toast('❌ ' + error.message, 'err'); return; }
           closeModal();
           toast('✅ Enquiry sent to ' + el.dataset.name + '!', 'ok');
-        });
+        }).finally(()=>setBtnLoading(el, false));
       break;
     }
     case 'enroll-now': {
       const t = TEACHERS.find(x=>x.id===el.dataset.id);
-      if(!state.session || state.profile?.role!=='student'){ toast('Please log in as a parent/student first', 'warn'); nav('studentAuth'); return; }
+      if(!state.session || state.profile?.role!=='student'){
+        // Remember where they were trying to enroll so we can send them
+        // straight back here once they've logged in.
+        captureAuthRedirect();
+        toast('Please log in as a parent/student first', 'warn');
+        nav('studentAuth');
+        return;
+      }
+      setBtnLoading(el, true);
       sb.from('enrollments').insert({
         student_id: state.session.user.id, teacher_id: t.id, subject: t.subjects[0]||'General',
         schedule: (t.schedule[0] ? `${t.schedule[0].day} ${t.schedule[0].time}` : ''), fee: t.feeStart, status:'due',
@@ -1410,7 +1822,7 @@ document.addEventListener('click', (e)=>{
         toast('✅ Enrolled with ' + t.name + '!', 'ok');
         studentDataStatus = 'idle';
         nav('studentDashboard');
-      });
+      }).finally(()=>setBtnLoading(el, false));
       break;
     }
     case 'student-auth-mode':
@@ -1418,22 +1830,27 @@ document.addEventListener('click', (e)=>{
     case 'teacher-auth-mode':
       state.teacherAuthMode = el.dataset.mode; render(); break;
     case 'login-student':
-      signInStudent(document.getElementById('suEmail').value, document.getElementById('suPassword').value);
+      setBtnLoading(el, true);
+      signInStudent(document.getElementById('suEmail').value, document.getElementById('suPassword').value).finally(()=>setBtnLoading(el, false));
       break;
     case 'signup-student':
-      signUpStudent(document.getElementById('suName').value, document.getElementById('suEmail').value, document.getElementById('suPassword').value);
+      setBtnLoading(el, true);
+      signUpStudent(document.getElementById('suName').value, document.getElementById('suEmail').value, document.getElementById('suPassword').value).finally(()=>setBtnLoading(el, false));
       break;
     case 'login-teacher':
-      signInTeacher(document.getElementById('tuEmail').value, document.getElementById('tuPassword').value);
+      setBtnLoading(el, true);
+      signInTeacher(document.getElementById('tuEmail').value, document.getElementById('tuPassword').value).finally(()=>setBtnLoading(el, false));
       break;
     case 'signup-teacher':
-      signUpTeacher(document.getElementById('tuName').value, document.getElementById('tuEmail').value, document.getElementById('tuPassword').value);
+      setBtnLoading(el, true);
+      signUpTeacher(document.getElementById('tuName').value, document.getElementById('tuEmail').value, document.getElementById('tuPassword').value).finally(()=>setBtnLoading(el, false));
       break;
     case 'logout':
-      logout();
+      setBtnLoading(el, true);
+      logout().finally(()=>setBtnLoading(el, false));
       break;
     case 'toggle-theme':
-      toggleTheme();
+      toggleTheme(el);
       break;
     case 'teacher-tab':
       state.teacherTab = el.dataset.tab;
@@ -1446,7 +1863,15 @@ document.addEventListener('click', (e)=>{
       break;
     }
     case 'save-profile':
-      saveTeacherProfile();
+      setBtnLoading(el, true);
+      saveTeacherProfile().finally(()=>setBtnLoading(el, false));
+      break;
+    case 'save-profile-onboarding':
+      setBtnLoading(el, true);
+      saveTeacherProfileOnboarding().finally(()=>setBtnLoading(el, false));
+      break;
+    case 'skip-onboarding':
+      nav('teacherDashboard');
       break;
     case 'use-my-location':
       useMyLocation();
@@ -1498,6 +1923,7 @@ document.addEventListener('click', (e)=>{
       const teacherId = el.dataset.teacher;
       const rating = parseInt(document.getElementById('reviewRating').value);
       const comment = document.getElementById('reviewComment').value.trim();
+      setBtnLoading(el, true);
       sb.from('reviews').upsert({
         teacher_id: teacherId, student_id: state.session.user.id, enrollment_id: enrollmentId,
         rating, comment,
@@ -1508,20 +1934,25 @@ document.addEventListener('click', (e)=>{
         studentDataStatus = 'idle';
         ensureStudentData(true);
         ensureTeachers(true); // refresh the teacher's averaged rating everywhere it's shown
-      });
+      }).finally(()=>setBtnLoading(el, false));
       break;
     }
     case 'open-pay':
       openModal(payModal());
       break;
     case 'confirm-pay':
-      confirmPay(document.getElementById('payMethod').value);
+      setBtnLoading(el, true);
+      confirmPay(document.getElementById('payMethod').value).finally(()=>setBtnLoading(el, false));
       break;
-    case 'retry-load':
-      ensureTeachers(true);
-      if(state.view==='studentDashboard') ensureStudentData(true);
-      if(state.view==='teacherDashboard') ensureTeacherData(true);
+    case 'retry-load': {
+      setBtnLoading(el, true);
+      const reloads = [ensureTeachers(true)];
+      if(state.view==='studentDashboard') reloads.push(ensureStudentData(true));
+      if(state.view==='teacherDashboard') reloads.push(ensureTeacherData(true));
+      if(state.view==='adminDashboard') reloads.push(ensureAdminData(true));
+      Promise.all(reloads).finally(()=>setBtnLoading(el, false));
       break;
+    }
   }
 });
 
@@ -1561,6 +1992,39 @@ async function saveTeacherProfile(){
   loadOwnTeacherProfile();
 }
 
+// Same save logic as saveTeacherProfile(), reading the same field IDs from
+// the onboarding panel — kept separate so the dashboard's Profile tab and
+// its save button are never touched, and so this can move on to the
+// dashboard afterward instead of staying on the same screen.
+async function saveTeacherProfileOnboarding(){
+  const uid = state.session.user.id;
+  const payload = {
+    category: document.getElementById('peCategory').value,
+    subjects: document.getElementById('peSubjects').value.split(',').map(s=>s.trim()).filter(Boolean),
+    location: document.getElementById('peLocation').value,
+    maps_link: document.getElementById('peMapsLink').value.trim(),
+    lat: document.getElementById('peLat').value ? parseFloat(document.getElementById('peLat').value) : null,
+    lng: document.getElementById('peLng').value ? parseFloat(document.getElementById('peLng').value) : null,
+    experience: document.getElementById('peExperience').value,
+    fee_start: parseInt(document.getElementById('peFee').value) || 0,
+    bio: document.getElementById('peBio').value,
+  };
+  const { error } = await sb.from('teacher_profiles').update(payload).eq('profile_id', uid);
+  if(error){ toast('❌ ' + error.message, 'err'); return; }
+
+  const scheduleLines = document.getElementById('peSchedule').value.split('\n').map(l=>l.trim()).filter(Boolean);
+  const slots = scheduleLines.map(l=>{
+    const [day,time,subj] = l.split('|').map(s=>s.trim());
+    return { teacher_id: uid, day, time, subj };
+  }).filter(s=>s.day && s.time && s.subj);
+  await sb.from('schedule_slots').delete().eq('teacher_id', uid);
+  if(slots.length) await sb.from('schedule_slots').insert(slots);
+
+  toast('🎉 Profile saved — welcome to your dashboard!', 'ok');
+  ensureTeachers(true);
+  nav('teacherDashboard');
+}
+
 async function confirmPay(method){
   const due = myEnrollments.filter(e=>e.status!=='paid');
   const total = due.reduce((s,e)=>s+e.fee,0);
@@ -1579,19 +2043,29 @@ document.addEventListener('keydown', (e)=>{
   const id = e.target.id;
   if(id==='suName' || id==='suEmail' || id==='suPassword'){
     e.preventDefault();
+    const btn = document.querySelector('[data-action="login-student"], [data-action="signup-student"]');
+    setBtnLoading(btn, true);
     if(state.studentAuthMode==='login'){
-      signInStudent(document.getElementById('suEmail').value, document.getElementById('suPassword').value);
+      signInStudent(document.getElementById('suEmail').value, document.getElementById('suPassword').value).finally(()=>setBtnLoading(btn, false));
     }else{
-      signUpStudent(document.getElementById('suName').value, document.getElementById('suEmail').value, document.getElementById('suPassword').value);
+      signUpStudent(document.getElementById('suName').value, document.getElementById('suEmail').value, document.getElementById('suPassword').value).finally(()=>setBtnLoading(btn, false));
     }
   }
   if(id==='tuName' || id==='tuEmail' || id==='tuPassword'){
     e.preventDefault();
+    const btn = document.querySelector('[data-action="login-teacher"], [data-action="signup-teacher"]');
+    setBtnLoading(btn, true);
     if(state.teacherAuthMode==='login'){
-      signInTeacher(document.getElementById('tuEmail').value, document.getElementById('tuPassword').value);
+      signInTeacher(document.getElementById('tuEmail').value, document.getElementById('tuPassword').value).finally(()=>setBtnLoading(btn, false));
     }else{
-      signUpTeacher(document.getElementById('tuName').value, document.getElementById('tuEmail').value, document.getElementById('tuPassword').value);
+      signUpTeacher(document.getElementById('tuName').value, document.getElementById('tuEmail').value, document.getElementById('tuPassword').value).finally(()=>setBtnLoading(btn, false));
     }
+  }
+  if(id==='adUsername' || id==='adPassword'){
+    e.preventDefault();
+    const btn = document.querySelector('[data-action="login-admin"]');
+    setBtnLoading(btn, true);
+    signInAdmin(document.getElementById('adUsername').value, document.getElementById('adPassword').value).finally(()=>setBtnLoading(btn, false));
   }
 });
 
